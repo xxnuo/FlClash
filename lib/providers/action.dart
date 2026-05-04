@@ -138,6 +138,8 @@ class SetupAction extends _$SetupAction {
 
   Future<void> _handleStart() async {
     startTime ??= DateTime.now();
+    ref.read(commonActionProvider.notifier).updateRunTime();
+    ref.read(commonActionProvider.notifier).updateTraffic();
     await coreController.startListener();
     await service?.start();
     _updateTimer = Timer.periodic(const Duration(seconds: 1), (_) {
