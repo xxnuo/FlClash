@@ -456,6 +456,7 @@ class ListHeader extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.max,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        spacing: 36,
         children: [
           Expanded(
             child: Column(

@@ -28,6 +28,9 @@ class Logs extends _$Logs with AutoDisposeNotifierMixin {
   }
 
   void add(Log value) {
+    if (!ref.mounted) {
+      return;
+    }
     this.value = state.copyWith()..add(value);
   }
 

@@ -781,7 +781,7 @@ final class ProfileDisabledRuleIdsProvider
 }
 
 String _$profileDisabledRuleIdsHash() =>
-    r'230fb8adbc54c80de6fe7c233e6c3bae1f853277';
+    r'595f81356a549fb4438ac5796df8b26a0c3e5e5d';
 
 final class ProfileDisabledRuleIdsFamily extends $Family
     with

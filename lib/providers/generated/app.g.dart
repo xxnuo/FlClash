@@ -92,7 +92,7 @@ final class LogsProvider extends $NotifierProvider<Logs, FixedList<Log>> {
   }
 }
 
-String _$logsHash() => r'71b6bf17f8c7ab4ce4a8600f4f684ce0c6267c76';
+String _$logsHash() => r'2f10830d8a103688a59afce45ab6c52a82f38ca2';
 
 abstract class _$Logs extends $Notifier<FixedList<Log>> {
   FixedList<Log> build();
@@ -406,7 +406,7 @@ final class TotalTrafficProvider
   }
 }
 
-String _$totalTrafficHash() => r'00c5b34834882c4db0eacf948121ddbe9921728a';
+String _$totalTrafficHash() => r'fc933692cd103acc8bcf02054a399659c08d9054';
 
 abstract class _$TotalTraffic extends $Notifier<Traffic> {
   Traffic build();
@@ -876,7 +876,7 @@ final class CurrentPageLabelProvider
   }
 }
 
-String _$currentPageLabelHash() => r'3873d6e28dd5933bf765ecb1ec579f1d1fa3f319';
+String _$currentPageLabelHash() => r'ccdbe5d0e0d2c324f74b3e2086d3e581740dd9bf';
 
 abstract class _$CurrentPageLabel extends $Notifier<PageLabel> {
   PageLabel build();
@@ -1236,7 +1236,7 @@ final class SystemUiOverlayStyleStateProvider
 }
 
 String _$systemUiOverlayStyleStateHash() =>
-    r'c5ba11d1c6eceef95f80b129e4d2a8ab7ecb7916';
+    r'e933e3b01fca397e084f75fab5f0be22f0a08257';
 
 abstract class _$SystemUiOverlayStyleState
     extends $Notifier<SystemUiOverlayStyle> {
@@ -1791,7 +1791,7 @@ final class NetworkDetectionProvider
   }
 }
 
-String _$networkDetectionHash() => r'501babec2bbf2a38e4fef96cf20c76e9352bc5ee';
+String _$networkDetectionHash() => r'def5a5f3871958363d67116000c9a58b44b8e77d';
 
 abstract class _$NetworkDetection extends $Notifier<NetworkDetectionState> {
   NetworkDetectionState build();

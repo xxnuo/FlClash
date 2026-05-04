@@ -5,13 +5,13 @@ import 'package:fl_clash/state.dart';
 import 'package:fl_clash/views/config/dns.dart';
 import 'package:fl_clash/views/config/network.dart';
 import 'package:fl_clash/views/config/scripts.dart';
-import 'package:fl_clash/views/config/ssid.dart';
 import 'package:fl_clash/widgets/list.dart';
 import 'package:fl_clash/widgets/scaffold.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'rules.dart';
+import 'run.dart';
 
 class AdvancedConfigView extends StatelessWidget {
   const AdvancedConfigView({super.key});
@@ -36,7 +36,7 @@ class AdvancedConfigView extends StatelessWidget {
         title: Text('按需运行'),
         subtitle: Text('配置程序特定场景运行状态'),
         leading: Icon(Icons.ssid_chart, fontWeight: FontWeight.w900),
-        delegate: OpenDelegate(widget: SSIDView(), blur: false),
+        delegate: OpenDelegate(widget: RunView(), blur: false),
       ),
       ListItem.open(
         title: const Text('DNS'),
