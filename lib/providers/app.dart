@@ -358,7 +358,7 @@ class NetworkDetection extends _$NetworkDetection
     with AutoDisposeNotifierMixin {
   bool? _preIsStart;
   CancelToken? _cancelToken;
-  int _startMillisecondsEpoch = 0;
+  int _checkVersion = 0;
 
   @override
   NetworkDetectionState build() {
@@ -380,19 +380,16 @@ class NetworkDetection extends _$NetworkDetection
     if (!isStart && _preIsStart == false && state.ipInfo != null) {
       return;
     }
-    final millisecondsEpoch = DateTime.now().millisecondsSinceEpoch;
-    _startMillisecondsEpoch = millisecondsEpoch;
-    final localRunTime = millisecondsEpoch + 1;
     _cancelToken?.cancel();
     _cancelToken = CancelToken();
+    final version = ++_checkVersion;
     commonPrint.log('checkIp start');
     state = state.copyWith(isLoading: true, ipInfo: null);
     _preIsStart = isStart;
     final res = await request.checkIp(cancelToken: _cancelToken);
     commonPrint.log('checkIp res: $res');
 
-    //Cancel or next check needs to show loading
-    if (localRunTime < _startMillisecondsEpoch) {
+    if (version != _checkVersion) {
       state = state.copyWith(isLoading: true, ipInfo: null);
       return;
     }
