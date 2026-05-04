@@ -18,6 +18,9 @@ class _RunViewState extends ConsumerState<RunView> {
   void _handleRequestLocationPermission() {
     final permission = ref.read(locationPermissionsProvider);
     if (permission == WifiSsidPermission.granted) {
+      if (system.isAndroid) {
+        app?.openAppSettings();
+      }
       return;
     }
     if (permission == WifiSsidPermission.permanentlyDenied) {
@@ -41,19 +44,14 @@ class _RunViewState extends ConsumerState<RunView> {
           ),
         );
       }
-      if (system.isAndroid) {}
+      if (system.isAndroid) {
+        app?.openAppSettings();
+      }
       return;
     }
-    WifiSsidManager.instance.checkPermission();
   }
 
   void _handleOpenBatteryOptimizationSettings() {
-    final batteryOptimizationDisable = ref.read(
-      batteryOptimizationDisableProvider,
-    );
-    if (batteryOptimizationDisable) {
-      return;
-    }
     app?.openBatteryOptimizationSettings();
   }
 

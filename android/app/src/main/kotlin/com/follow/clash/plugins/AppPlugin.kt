@@ -167,6 +167,10 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
                 result.success(openBatteryOptimizationSettings())
             }
 
+            "openAppSettings" -> {
+                result.success(openAppSettings())
+            }
+
             else -> {
                 result.notImplemented()
             }
@@ -215,6 +219,18 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
     private fun openBatteryOptimizationSettings(): Boolean {
         return try {
             val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+                data = android.net.Uri.parse("package:${GlobalState.application.packageName}")
+            }
+            activityRef?.get()?.startActivity(intent)
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun openAppSettings(): Boolean {
+        return try {
+            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
                 data = android.net.Uri.parse("package:${GlobalState.application.packageName}")
             }
             activityRef?.get()?.startActivity(intent)
