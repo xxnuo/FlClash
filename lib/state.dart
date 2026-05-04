@@ -325,27 +325,30 @@ class GlobalState {
     await container.read(coreActionProvider.notifier).initCore();
     await container.read(setupActionProvider.notifier).initStatus();
     container.read(initProvider.notifier).value = true;
+    checkTaskPermissions();
   }
 
-  Future<void> checkTaskPermissions() async {
-    if (!(system.isAndroid || system.isMacOS)) {
-      return;
-    }
-    container.read(batteryOptimizationDisableProvider.notifier).value =
-        await app?.isBatteryOptimizationDisabled() ?? true;
-    final res = await WifiSsidManager.instance.checkPermission();
-    container.read(locationPermissionsProvider.notifier).value = res;
-    final needRequestPermission = container.read(
-      excludeSSIDsProvider.select((state) => state.isNotEmpty),
-    );
-    if (res == WifiSsidPermission.denied && needRequestPermission) {
-      final res = await WifiSsidManager.instance.requestPermission();
-      container.read(locationPermissionsProvider.notifier).value = res;
-      if (res != WifiSsidPermission.granted) {
-        final ssid = await WifiSsidManager.instance.getSsid();
-        container.read(currentSSIDProvider.notifier).value = ssid;
+  void checkTaskPermissions() {
+    debouncer.call('checkTaskPermissions', () async {
+      if (!(system.isAndroid || system.isMacOS)) {
+        return;
       }
-    }
+      container.read(batteryOptimizationDisableProvider.notifier).value =
+          await app?.isBatteryOptimizationDisabled() ?? true;
+      final res = await WifiSsidManager.instance.checkPermission();
+      container.read(locationPermissionsProvider.notifier).value = res;
+      final needRequestPermission = container.read(
+        excludeSSIDsProvider.select((state) => state.isNotEmpty),
+      );
+      if (res == WifiSsidPermission.denied && needRequestPermission) {
+        final res = await WifiSsidManager.instance.requestPermission();
+        container.read(locationPermissionsProvider.notifier).value = res;
+        if (res != WifiSsidPermission.granted) {
+          final ssid = await WifiSsidManager.instance.getSsid();
+          container.read(currentSSIDProvider.notifier).value = ssid;
+        }
+      }
+    }, duration: commonDuration);
   }
 
   Future<void> _handleFailedPreference() async {
