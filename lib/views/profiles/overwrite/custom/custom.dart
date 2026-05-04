@@ -79,7 +79,10 @@ class CustomContent extends ConsumerWidget {
               child: Container(
                 constraints: const BoxConstraints(minWidth: 44),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 8,
+                  ),
                   child: Text(
                     textAlign: TextAlign.center,
                     '$proxyGroupNum',
@@ -121,20 +124,29 @@ class CustomContent extends ConsumerWidget {
             hasScrollBody: false,
             child: Align(
               alignment: Alignment.bottomCenter,
-              child: MaterialBanner(
-                elevation: 0,
-                dividerColor: Colors.transparent,
-                content: Text(appLocalizations.configDataDetected),
-                actions: [
-                  CommonMinFilledButtonTheme(
-                    child: FilledButton.tonal(
-                      onPressed: () {
-                        _handleUseDefault(ref, profileId);
-                      },
-                      child: Text(appLocalizations.quickFill),
-                    ),
+              child: Container(
+                clipBehavior: Clip.antiAlias,
+                decoration: ShapeDecoration(
+                  shape: RoundedSuperellipseBorder(
+                    borderRadius: BorderRadius.circular(16),
                   ),
-                ],
+                ),
+                margin: const EdgeInsets.all(12),
+                child: MaterialBanner(
+                  elevation: 0,
+                  dividerColor: Colors.transparent,
+                  content: Text(appLocalizations.configDataDetected),
+                  actions: [
+                    CommonMinFilledButtonTheme(
+                      child: FilledButton.tonal(
+                        onPressed: () {
+                          _handleUseDefault(ref, profileId);
+                        },
+                        child: Text(appLocalizations.quickFill),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
