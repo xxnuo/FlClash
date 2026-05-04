@@ -1,5 +1,4 @@
 import 'package:fl_clash/common/common.dart';
-import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -65,14 +64,12 @@ class _RunViewState extends ConsumerState<RunView> {
               horizontal: 16,
             ).copyWith(top: 12),
             sliver: SliverToBoxAdapter(
-              child: CommonCard(
-                onPressed: () {},
-                radius: 24,
+              child: Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 0,
-                  vertical: 60,
+                  vertical: 48,
                 ),
-                type: CommonCardType.filled,
+                // type: CommonCardType.filled,
                 child: const NullStatus(label: 'SSIDs为空'),
               ),
             ),
