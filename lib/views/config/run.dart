@@ -63,14 +63,14 @@ class _RunViewState extends ConsumerState<RunView> {
           SliverPadding(
             padding: const EdgeInsets.symmetric(
               horizontal: 16,
-            ).copyWith(top: 8),
+            ).copyWith(top: 12),
             sliver: SliverToBoxAdapter(
               child: CommonCard(
                 onPressed: () {},
                 radius: 24,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 0,
-                  vertical: 48,
+                  vertical: 60,
                 ),
                 type: CommonCardType.filled,
                 child: const NullStatus(label: 'SSIDs为空'),
