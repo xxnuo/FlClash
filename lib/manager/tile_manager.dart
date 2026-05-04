@@ -25,7 +25,7 @@ class _TileContainerState extends ConsumerState<TileManager> with TileListener {
 
   @override
   Future<void> onStart() async {
-    if (isStart && !coreController.isCompleted) {
+    if (isStart && coreController.isCompleted) {
       return;
     }
     ref.read(setupActionProvider.notifier).updateStatus(true);
