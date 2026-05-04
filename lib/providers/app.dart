@@ -382,7 +382,7 @@ class NetworkDetection extends _$NetworkDetection
     }
     final millisecondsEpoch = DateTime.now().millisecondsSinceEpoch;
     _startMillisecondsEpoch = millisecondsEpoch;
-    final runTime = millisecondsEpoch + 1;
+    final localRunTime = millisecondsEpoch + 1;
     _cancelToken?.cancel();
     _cancelToken = CancelToken();
     commonPrint.log('checkIp start');
@@ -390,16 +390,13 @@ class NetworkDetection extends _$NetworkDetection
     _preIsStart = isStart;
     final res = await request.checkIp(cancelToken: _cancelToken);
     commonPrint.log('checkIp res: $res');
-    if (res.isError && runTime > _startMillisecondsEpoch) {
+
+    //Cancel or next check needs to show loading
+    if (localRunTime < _startMillisecondsEpoch) {
       state = state.copyWith(isLoading: true, ipInfo: null);
       return;
     }
-    final ipInfo = res.data;
-    if (ipInfo == null) {
-      state = state.copyWith(isLoading: false, ipInfo: null);
-      return;
-    }
-    state = state.copyWith(isLoading: false, ipInfo: ipInfo);
+    state = state.copyWith(isLoading: false, ipInfo: res.data);
   }
 }
 
