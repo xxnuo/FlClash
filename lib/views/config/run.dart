@@ -31,13 +31,14 @@ class _RunViewState extends ConsumerState<RunView> {
                       subtitle: const Text('为保证后台运行，请关闭本应用的电池优化。点击前往设置。'),
                       trailing: Switch(value: false, onChanged: (_) {}),
                     ),
-                  DecorationListItem(
-                    onPressed: () {},
-                    minVerticalPadding: 8,
-                    title: const Text('位置权限'),
-                    subtitle: const Text('根据系统要求，获取Wi-Fi名称需要您授予位置权限。'),
-                    trailing: Switch(value: false, onChanged: (_) {}),
-                  ),
+                  if (system.isAndroid || system.isMacOS)
+                    DecorationListItem(
+                      onPressed: () {},
+                      minVerticalPadding: 8,
+                      title: const Text('位置权限'),
+                      subtitle: const Text('根据系统要求，获取Wi-Fi名称需要您授予位置权限。'),
+                      trailing: Switch(value: false, onChanged: (_) {}),
+                    ),
                 ],
               ),
             ),

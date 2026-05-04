@@ -785,9 +785,9 @@ class ProxiesAction extends _$ProxiesAction {
       ChangeProxyParams(groupName: groupName, proxyName: proxyName),
     );
     if (ref.read(appSettingProvider).closeConnections) {
-      coreController.closeConnections();
+      await coreController.closeConnections();
     } else {
-      coreController.resetConnections();
+      await coreController.resetConnections();
     }
     ref.read(checkIpNumProvider.notifier).add();
   }

@@ -73,7 +73,7 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView> {
   }
 
   Future<void> _handleBlockConnection(String id) async {
-    coreController.closeConnection(id);
+    await coreController.closeConnection(id);
     await _updateConnections();
   }
 
