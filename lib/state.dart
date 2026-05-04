@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:animations/animations.dart';
 import 'package:dynamic_color/dynamic_color.dart';
 import 'package:fl_clash/common/theme.dart';
+import 'package:fl_clash/plugins/app.dart';
 import 'package:fl_clash/widgets/dialog.dart';
 import 'package:fl_clash/widgets/list.dart';
 import 'package:flutter/material.dart';
@@ -324,25 +325,27 @@ class GlobalState {
     await container.read(coreActionProvider.notifier).initCore();
     await container.read(setupActionProvider.notifier).initStatus();
     container.read(initProvider.notifier).value = true;
-    _handleCheckWifiSsidPermission();
   }
 
-  Future<bool> _handleCheckWifiSsidPermission() async {
-    final res = await WifiSsidManager.instance.checkPermission();
-    if (res == WifiSsidPermission.denied) {
-      final res = await WifiSsidManager.instance.requestPermission();
-      if (res != WifiSsidPermission.granted) {
-        return false;
-      }
-      final ssid = await WifiSsidManager.instance.getSsid();
-      commonPrint.log('Wifi ssid $ssid', logLevel: LogLevel.info);
-    } else if (res == WifiSsidPermission.permanentlyDenied) {
-      commonPrint.log(
-        'Wifi ssid permission is denied',
-        logLevel: LogLevel.error,
-      );
+  Future<void> checkTaskPermissions() async {
+    if (!(system.isAndroid || system.isMacOS)) {
+      return;
     }
-    return true;
+    container.read(batteryOptimizationDisableProvider.notifier).value =
+        await app?.isBatteryOptimizationDisabled() ?? true;
+    final res = await WifiSsidManager.instance.checkPermission();
+    container.read(locationPermissionsProvider.notifier).value = res;
+    final needRequestPermission = container.read(
+      excludeSSIDsProvider.select((state) => state.isNotEmpty),
+    );
+    if (res == WifiSsidPermission.denied && needRequestPermission) {
+      final res = await WifiSsidManager.instance.requestPermission();
+      container.read(locationPermissionsProvider.notifier).value = res;
+      if (res != WifiSsidPermission.granted) {
+        final ssid = await WifiSsidManager.instance.getSsid();
+        container.read(currentSSIDProvider.notifier).value = ssid;
+      }
+    }
   }
 
   Future<void> _handleFailedPreference() async {

@@ -97,6 +97,14 @@ class _PatchClashConfig extends _$PatchClashConfig
   }
 }
 
+@riverpod
+class ExcludeSSIDs extends _$ExcludeSSIDs with AutoDisposeNotifierMixin {
+  @override
+  List<String> build() {
+    return [];
+  }
+}
+
 @Riverpod(name: 'configProvider')
 Config _config(Ref ref) {
   final appSettingProps = ref.watch(appSettingProvider);
@@ -144,5 +152,6 @@ List<Override> buildConfigOverrides(Config config) {
     patchClashConfigProvider.overrideWithBuild(
       (_, _) => config.patchClashConfig,
     ),
+    excludeSSIDsProvider.overrideWithBuild((_, _) => config.excludeSSIDs),
   ];
 }
