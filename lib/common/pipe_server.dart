@@ -322,13 +322,15 @@ void _pipeIsolate(List<Object> args) {
             dataPort.send(
               Uint8List.fromList(readBuf.asTypedList(bytesRead.value)),
             );
+            readPending = false;
+          } else {
+            break; // EOF: client closed the pipe
           }
-          readPending = false;
         } else {
           if (_getLastError() == _ERROR_IO_PENDING) {
             readPending = true;
           } else {
-            break;
+            break; // ReadFile failed (broken pipe or other error)
           }
         }
       }
