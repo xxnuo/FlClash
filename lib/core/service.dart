@@ -57,10 +57,25 @@ class CoreService extends CoreHandlerInterface {
         .transform(uint8ListToListIntConverter)
         .transform(utf8.decoder)
         .transform(const LineSplitter())
-        .listen((data) async {
-          final dataJson = await data.trim().commonToJSON<dynamic>();
-          handleResult(ActionResult.fromJson(dataJson));
-        });
+        .listen(
+          (data) async {
+            try {
+              final dataJson = await data.trim().commonToJSON<dynamic>();
+              handleResult(ActionResult.fromJson(dataJson));
+            } catch (e) {
+              commonPrint.log(
+                'Failed to parse transport data: $e',
+                logLevel: LogLevel.error,
+              );
+            }
+          },
+          onError: (error) {
+            commonPrint.log(
+              'Transport data stream error: $error',
+              logLevel: LogLevel.error,
+            );
+          },
+        );
   }
 
   void _handleInvokeCrashEvent() {
@@ -80,7 +95,16 @@ class CoreService extends CoreHandlerInterface {
         return;
       }
     }
-    _process = await Process.start(appPath.corePath, [_transport.address]);
+    try {
+      _process = await Process.start(appPath.corePath, [_transport.address]);
+    } catch (e) {
+      commonPrint.log(
+        'Failed to start core process: $e',
+        logLevel: LogLevel.error,
+      );
+      _handleInvokeCrashEvent();
+      return;
+    }
     _process?.stdout.listen((_) {});
     _process?.stderr.listen((e) {
       final error = utf8.decode(e);

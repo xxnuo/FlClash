@@ -86,7 +86,9 @@ class SocketTransport extends CoreTransport {
         _completer = Completer();
         onDisconnect?.call();
       },
-      onError: (_) {},
+      onError: (error) {
+        commonPrint.log('Socket error: $error', logLevel: LogLevel.error);
+      },
       cancelOnError: false,
     );
   }
@@ -156,7 +158,9 @@ class PipeTransport extends CoreTransport {
     _pipeServer!.dataStream.listen(
       _dataController!.add,
       onDone: () {},
-      onError: (_) {},
+      onError: (error) {
+        commonPrint.log('Pipe stream error: $error', logLevel: LogLevel.error);
+      },
       cancelOnError: false,
     );
   }

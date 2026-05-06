@@ -215,6 +215,8 @@ Pointer<Void> _createSD() {
   calloc.free(size);
   if (ok == 0) {
     calloc.free(sd);
+    // ignore: avoid_print
+    print('[PIPE] _createSD failed, Win32 error=${_getLastError()}');
     return nullptr;
   }
   final result = sd.value;
@@ -262,7 +264,9 @@ void _pipeIsolate(List<Object> args) {
   _freeSD(sd);
 
   if (handle == _INVALID_HANDLE_VALUE) {
-    dataPort.send('error');
+    dataPort.send(
+      'error:CreateNamedPipe failed, Win32 error=${_getLastError()}',
+    );
     return;
   }
 
@@ -297,9 +301,12 @@ void _pipeIsolate(List<Object> args) {
   // Accept loop
   while (running) {
     final cr = _connectNamedPipe(handle, nullptr);
-    if (cr == 0 && _getLastError() != _ERROR_PIPE_CONNECTED) {
-      dataPort.send('error');
-      break;
+    if (cr == 0) {
+      final err = _getLastError();
+      if (err != 0 && err != _ERROR_PIPE_CONNECTED) {
+        dataPort.send('error:ConnectNamedPipe failed, Win32 error=$err');
+        break;
+      }
     }
     if (!running) break;
 
@@ -327,10 +334,15 @@ void _pipeIsolate(List<Object> args) {
             break; // EOF: client closed the pipe
           }
         } else {
-          if (_getLastError() == _ERROR_IO_PENDING) {
+          final err = _getLastError();
+          if (err == _ERROR_IO_PENDING) {
             readPending = true;
+          } else if (bytesRead.value > 0) {
+            dataPort.send(
+              Uint8List.fromList(readBuf.asTypedList(bytesRead.value)),
+            );
           } else {
-            break; // ReadFile failed (broken pipe or other error)
+            break;
           }
         }
       }
@@ -416,9 +428,9 @@ class NamedPipeServer {
           _connected = Completer<void>();
         }
         onStatusChange?.call('closed');
-      } else if (message == 'error') {
+      } else if (message is String && message.startsWith('error')) {
         if (!ready.isCompleted) {
-          ready.completeError(StateError('Named pipe creation failed'));
+          ready.completeError(StateError('Named pipe failed: $message'));
         }
       }
     });

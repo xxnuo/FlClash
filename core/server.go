@@ -8,8 +8,11 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"os"
 	"runtime"
 	"strconv"
+
+	"github.com/metacubex/mihomo/log"
 )
 
 var conn io.ReadWriteCloser
@@ -17,6 +20,7 @@ var conn io.ReadWriteCloser
 func (result ActionResult) send() {
 	data, err := result.Json()
 	if err != nil {
+		log.Errorln("ActionResult marshal error: method=%s id=%s err=%v", result.Method, result.Id, err)
 		return
 	}
 	send(data)
@@ -34,7 +38,10 @@ func send(data []byte) {
 	if conn == nil {
 		return
 	}
-	_, _ = conn.Write(append(data, []byte("\n")...))
+	_, err := conn.Write(append(data, []byte("\n")...))
+	if err != nil {
+		log.Errorln("server write error: %v", err)
+	}
 }
 
 func startServer(arg string) {
@@ -64,6 +71,9 @@ func startServer(arg string) {
 	for {
 		data, err := reader.ReadString('\n')
 		if err != nil {
+			if err != io.EOF {
+				log.Errorln("server read error: %v", err)
+			}
 			return
 		}
 		var action = &Action{}
@@ -71,7 +81,8 @@ func startServer(arg string) {
 		err = json.Unmarshal([]byte(data), action)
 
 		if err != nil {
-			return
+			log.Errorln("server unmarshal error: %v (data: %q)", err, data)
+			continue
 		}
 
 		result := ActionResult{
