@@ -5,11 +5,7 @@ package main
 import (
 	"bufio"
 	"encoding/json"
-	"fmt"
 	"io"
-	"net"
-	"runtime"
-	"strconv"
 )
 
 var (
@@ -45,18 +41,7 @@ func send(data []byte) {
 
 func startServer(arg string) {
 	var err error
-
-	if runtime.GOOS == "windows" {
-		conn, err = dialPipe(arg)
-	} else {
-		_, err = strconv.Atoi(arg)
-
-		if err != nil {
-			conn, err = net.Dial("unix", arg)
-		} else {
-			conn, err = net.Dial("tcp", fmt.Sprintf("127.0.0.1:%s", arg))
-		}
-	}
+	conn, err = dial(arg)
 	if err != nil {
 		panic(err.Error())
 	}

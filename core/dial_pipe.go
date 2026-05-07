@@ -9,7 +9,7 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-func dialPipe(path string) (io.ReadWriteCloser, error) {
+func dial(path string) (io.ReadWriteCloser, error) {
 	pathPtr, err := windows.UTF16PtrFromString(path)
 	if err != nil {
 		return nil, err
