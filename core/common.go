@@ -36,7 +36,7 @@ var (
 	isRunning     = false
 	runLock       sync.Mutex
 	mBatch, _     = batch.New[bool](context.Background(), batch.WithConcurrencyNum[bool](50))
-	debugLog      = false
+	debugError    = false
 )
 
 func getExternalProvidersRaw() map[string]cp.Provider {
@@ -262,7 +262,7 @@ func UnmarshalJson(data []byte, v any) error {
 
 func logError(format string, args ...interface{}) {
 	log.Errorln(format, args...)
-	if debugLog {
+	if debugError {
 		fmt.Fprintf(os.Stderr, "[ERROR] "+format+"\n", args...)
 	}
 }
