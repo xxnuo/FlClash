@@ -183,7 +183,7 @@ func handleGetTraffic(onlyStatisticsProxy bool) string {
 	}
 	data, err := json.Marshal(traffic)
 	if err != nil {
-		log.Errorln("Error: %s", err)
+		logError("Error: %s", err)
 		return ""
 	}
 	return string(data)
@@ -197,7 +197,7 @@ func handleGetTotalTraffic(onlyStatisticsProxy bool) string {
 	}
 	data, err := json.Marshal(traffic)
 	if err != nil {
-		log.Errorln("Error: %s", err)
+		logError("Error: %s", err)
 		return ""
 	}
 	return string(data)
@@ -266,7 +266,7 @@ func handleGetConnections() string {
 	snapshot := statistic.DefaultManager.Snapshot()
 	data, err := json.Marshal(snapshot)
 	if err != nil {
-		log.Errorln("Error: %s", err)
+		logError("Error: %s", err)
 		return ""
 	}
 	return string(data)
@@ -529,7 +529,7 @@ func handleSetupConfig(bytes []byte) string {
 	var params = defaultSetupParams()
 	err := UnmarshalJson(bytes, params)
 	if err != nil {
-		log.Errorln("unmarshalRawConfig error %v", err)
+		logError("unmarshalRawConfig error %v", err)
 		_ = applyConfig(defaultSetupParams())
 		return err.Error()
 	}
