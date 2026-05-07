@@ -298,12 +298,24 @@ void _pipeIsolate(List<Object> args) {
     }
   });
 
+  // Use overlapped ConnectNamedPipe so the event loop stays alive
+  // while we wait for a client — otherwise writeRx messages are never processed.
+  final connectEvent = _createEvent(nullptr, 1, 0, nullptr);
+  final connectOverlapped = calloc<Overlapped>();
+  connectOverlapped.ref.hEvent = connectEvent;
+
   // Accept loop
   while (running) {
-    final cr = _connectNamedPipe(handle, nullptr);
+    final cr = _connectNamedPipe(handle, connectOverlapped.cast());
     if (cr == 0) {
       final err = _getLastError();
-      if (err != 0 && err != _ERROR_PIPE_CONNECTED) {
+      if (err == _ERROR_IO_PENDING) {
+        while (running) {
+          final wr = _waitForSingleObject(connectEvent, 100);
+          if (wr == _WAIT_OBJECT_0) break;
+        }
+        if (!running) break;
+      } else if (err != _ERROR_PIPE_CONNECTED) {
         dataPort.send('error:ConnectNamedPipe failed, Win32 error=$err');
         break;
       }
@@ -373,6 +385,8 @@ void _pipeIsolate(List<Object> args) {
 
   // Cleanup
   _closeHandle(readEvent);
+  _closeHandle(connectEvent);
+  calloc.free(connectOverlapped);
   calloc.free(overlapped);
   calloc.free(bytesRead);
   calloc.free(readBuf);
