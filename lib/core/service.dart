@@ -27,9 +27,11 @@ class CoreService extends CoreHandlerInterface {
   }
 
   CoreService._internal() {
-    _transport = CoreTransport(
-      system.isWindows ? windowsPipeName : unixSocketPath,
-    );
+    if (system.isWindows) {
+      _transport = PipeCoreTransport(windowsPipeName);
+    } else {
+      _transport = UnixCoreTransport(unixSocketPath);
+    }
     _initServer();
   }
 
