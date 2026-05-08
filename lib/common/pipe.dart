@@ -11,7 +11,7 @@ import 'package:win32/win32.dart';
 const _pipeBufferSize = 256 * 1024;
 
 class _PipeCmd {
-  final int type; // 0 = write, 1 = disconnect, 2 = shutdown
+  final int type; // 0 = write, 1 = shutdown
   final Uint8List? data;
 
   const _PipeCmd(this.type, this.data);
@@ -44,7 +44,6 @@ void _pipeIsolate(List<Object> args) {
   }
 
   final writeRx = ReceivePort();
-  dataPort.send(writeRx.sendPort);
 
   final readBuf = calloc<Uint8>(_pipeBufferSize);
   final bytesRead = calloc<Uint32>();
@@ -67,11 +66,6 @@ void _pipeIsolate(List<Object> args) {
           calloc.free(buf);
         }
       } else if (msg.type == 1) {
-        if (clientConnected) {
-          DisconnectNamedPipe(handle);
-          clientConnected = false;
-        }
-      } else if (msg.type == 2) {
         running = false;
         if (clientConnected) {
           DisconnectNamedPipe(handle);
@@ -104,7 +98,7 @@ void _pipeIsolate(List<Object> args) {
     if (!running) break;
 
     clientConnected = true;
-    dataPort.send('connected');
+    dataPort.send(writeRx.sendPort);
 
     var readPending = false;
     while (running && clientConnected) {
@@ -181,28 +175,33 @@ class NamedPipeServer {
   StreamSubscription? _responseSub;
 
   final _dataController = StreamController<Uint8List>.broadcast();
-  final _connectedController = StreamController<void>.broadcast();
+  Completer<void> _connectionCompleter = Completer<void>();
 
   void Function()? onDisconnect;
-  bool _isClosed = false;
 
   NamedPipeServer._(this.pipeName);
 
   Stream<Uint8List> get dataStream => _dataController.stream;
-
-  Stream<void> get connected => _connectedController.stream;
+  Completer<void> get connectionCompleter => _connectionCompleter;
 
   static Future<NamedPipeServer> bind(String pipeName) async {
     final server = NamedPipeServer._(pipeName);
     server._responsePort = ReceivePort();
-    final ready = Completer<void>();
 
     server._responseSub = server._responsePort!.listen((message) {
       if (message is SendPort) {
         server._writePort = message;
-        if (!ready.isCompleted) ready.complete();
+        if (server._connectionCompleter.isCompleted) {
+          server._connectionCompleter = Completer<void>();
+        }
+        server._connectionCompleter.complete();
+      } else if (message is Uint8List) {
+        server._dataController.add(message);
+      } else if (message == 'closed') {
+        server._connectionCompleter = Completer<void>();
+        server.onDisconnect?.call();
       } else if (message is String && message.startsWith('error:')) {
-        if (!ready.isCompleted) ready.completeError(StateError(message));
+        commonPrint.log('[NamedPipeServer] $message', logLevel: LogLevel.error);
       }
     });
 
@@ -211,41 +210,25 @@ class NamedPipeServer {
       server._responsePort!.sendPort,
     ]);
 
-    await ready.future;
-
-    server._responseSub?.cancel();
-    server._responseSub = server._responsePort!.listen(server._handleMessage);
-
     return server;
   }
 
-  void _handleMessage(dynamic message) {
-    if (message == 'connected') {
-      _connectedController.add(null);
-    } else if (message is Uint8List) {
-      _dataController.add(message);
-    } else if (message == 'closed') {
-      onDisconnect?.call();
-    } else if (message is String && message.startsWith('error:')) {
-      commonPrint.log('[NamedPipeServer] $message', logLevel: LogLevel.error);
-    }
-  }
-
   void writeln(String message) {
-    if (_isClosed || _writePort == null) return;
+    final wp = _writePort;
+    if (wp == null) return;
     final str = '$message\n';
-    _writePort!.send(_PipeCmd(0, Uint8List.fromList(str.codeUnits)));
+    wp.send(_PipeCmd(0, Uint8List.fromList(str.codeUnits)));
   }
 
   Future<void> close() async {
-    if (_isClosed) return;
-    _isClosed = true;
-    _writePort?.send(const _PipeCmd(2, null));
+    final wp = _writePort;
+    if (wp == null) return;
+    _writePort = null;
+    wp.send(const _PipeCmd(1, null));
     _responseSub?.cancel();
     _responsePort?.close();
     await Future.delayed(const Duration(milliseconds: 50));
     _isolate?.kill();
     _isolate = null;
-    _writePort = null;
   }
 }

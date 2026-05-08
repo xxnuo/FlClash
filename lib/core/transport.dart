@@ -7,14 +7,13 @@ import 'package:fl_clash/enum/enum.dart';
 
 abstract class CoreTransport {
   final String address;
-  Completer _completer = Completer();
   final StreamController<Uint8List> _dataController = StreamController<Uint8List>();
 
   void Function()? onDisconnect;
 
   CoreTransport(this.address);
 
-  Completer get connectionCompleter => _completer;
+  Completer<void> get connectionCompleter;
 
   Stream<Uint8List> get dataStream => _dataController.stream;
 
@@ -28,8 +27,12 @@ abstract class CoreTransport {
 class UnixCoreTransport extends CoreTransport {
   ServerSocket? _server;
   Socket? _currentSocket;
+  Completer<void> _completer = Completer<void>();
 
   UnixCoreTransport(super.address);
+
+  @override
+  Completer<void> get connectionCompleter => _completer;
 
   @override
   Future<void> init() async {
@@ -109,17 +112,12 @@ class PipeCoreTransport extends CoreTransport {
   PipeCoreTransport(super.address);
 
   @override
+  Completer<void> get connectionCompleter => _server!.connectionCompleter;
+
+  @override
   Future<void> init() async {
     _server = await NamedPipeServer.bind(address);
-    _server!.onDisconnect = () {
-      if (!_completer.isCompleted) _completer.complete();
-      _completer = Completer();
-      onDisconnect?.call();
-    };
-    _server!.connected.listen((_) {
-      if (_completer.isCompleted) _completer = Completer();
-      _completer.complete();
-    });
+    _server!.onDisconnect = onDisconnect;
     _server!.dataStream.listen(
       _dataController.add,
       onError: (error) {
@@ -138,8 +136,6 @@ class PipeCoreTransport extends CoreTransport {
   Future<void> close() async {
     await _server?.close();
     _server = null;
-    if (!_completer.isCompleted) _completer.complete();
-    _completer = Completer();
     await _dataController.close();
   }
 }
