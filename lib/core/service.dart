@@ -27,11 +27,9 @@ class CoreService extends CoreHandlerInterface {
   }
 
   CoreService._internal() {
-    if (system.isWindows) {
-      _transport = PipeCoreTransport(windowsPipeName);
-    } else {
-      _transport = UnixCoreTransport(unixSocketPath);
-    }
+    _transport = IPCCoreTransport(
+      system.isWindows ? windowsPipeName : unixSocketPath,
+    );
     _initServer();
   }
 
@@ -58,9 +56,8 @@ class CoreService extends CoreHandlerInterface {
     };
 
     _transport.dataStream
-        .transform(uint8ListToListIntConverter)
+        .cast<List<int>>()
         .transform(utf8.decoder)
-        .transform(const LineSplitter())
         .listen(
           (data) async {
             try {

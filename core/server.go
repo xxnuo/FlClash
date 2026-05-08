@@ -3,7 +3,7 @@
 package main
 
 import (
-	"bufio"
+	"encoding/binary"
 	"encoding/json"
 	"io"
 )
@@ -29,12 +29,35 @@ func sendMessage(message Message) {
 	result.send()
 }
 
+func writeFrame(w io.Writer, data []byte) error {
+	lenBuf := make([]byte, 4)
+	binary.LittleEndian.PutUint32(lenBuf, uint32(len(data)))
+	if _, err := w.Write(lenBuf); err != nil {
+		return err
+	}
+	_, err := w.Write(data)
+	return err
+}
+
+func readFrame(r io.Reader) ([]byte, error) {
+	lenBuf := make([]byte, 4)
+	if _, err := io.ReadFull(r, lenBuf); err != nil {
+		return nil, err
+	}
+	length := binary.LittleEndian.Uint32(lenBuf)
+	data := make([]byte, length)
+	if _, err := io.ReadFull(r, data); err != nil {
+		return nil, err
+	}
+	return data, nil
+}
+
 func send(data []byte) {
 	if conn == nil {
+		logError("send conn nil")
 		return
 	}
-	_, err := conn.Write(append(data, []byte("\n")...))
-	if err != nil {
+	if err := writeFrame(conn, data); err != nil {
 		logError("server write error: %v", err)
 	}
 }
@@ -50,10 +73,8 @@ func startServer(arg string) {
 		_ = conn.Close()
 	}(conn)
 
-	reader := bufio.NewReader(conn)
-
 	for {
-		data, err := reader.ReadString('\n')
+		data, err := readFrame(conn)
 		if err != nil {
 			if err != io.EOF {
 				logError("server read error: %v", err)
@@ -62,7 +83,7 @@ func startServer(arg string) {
 		}
 		var action = &Action{}
 
-		err = json.Unmarshal([]byte(data), action)
+		err = json.Unmarshal(data, action)
 
 		if err != nil {
 			logError("server unmarshal error: %v (data: %q)", err, data)

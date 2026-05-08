@@ -159,7 +159,9 @@ Shared: `ConnectivityManager`, `CoreManager`, `AppStateManager`, `StatusManager`
 ### Local Plugins (`plugins/`)
 
 - `proxy` - System proxy configuration
+- `rust_api` - Flutter Rust Bridge FFI plugin (named pipe / local socket communication)
 - `tray_manager` - System tray (forked/custom)
+- `wifi_ssid` - Wi-Fi SSID detection
 - `window_ext` - Window extensions
 - `flutter_distributor` - App packaging/distribution
 
