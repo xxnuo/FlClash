@@ -56,7 +56,7 @@ class CoreService extends CoreHandlerInterface {
     };
 
     _transport.dataStream
-        .cast<List<int>>()
+        .transform(uint8ListToListIntConverter)
         .transform(utf8.decoder)
         .listen(
           (data) async {

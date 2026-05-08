@@ -93,9 +93,7 @@ class IPCCoreTransport extends CoreTransport {
 
   @override
   void send(String message) {
-    sendIpcMessage(data: utf8.encode(message)).catchError((e) {
-      commonPrint.log('IPC send error: $e', logLevel: LogLevel.error);
-    });
+    sendIpcMessage(data: utf8.encode(message));
   }
 
   Future<void> _deleteSocketFile() async {

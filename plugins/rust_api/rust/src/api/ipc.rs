@@ -40,35 +40,31 @@ fn make_frame(ty: u8, payload: &[u8]) -> Vec<u8> {
 }
 
 /// Start an IPC server. On Windows uses `\\.\pipe\<name>`, on Unix a local socket file.
+/// The server survives client disconnect and accepts new connections.
 /// Received messages are pushed to `sink`, exposed as `Stream<Uint8List>` on the Dart side.
-/// The server stops automatically when the client disconnects, or call `stop_ipc_server`.
+/// Call `stop_ipc_server` to tear down.
 #[frb]
 pub fn start_ipc_server(name: String, sink: StreamSink<Vec<u8>, SseCodec>) -> Result<(), String> {
     if RUNNING.swap(true, Ordering::SeqCst) {
         return Err("IPC server is already running".into());
     }
 
-    let (tx, rx) = mpsc::channel::<Vec<u8>>();
-
-    *TO_IO_TX
-        .lock()
-        .map_err(|e| format!("Lock poisoned: {e}"))? = Some(tx);
-
     thread::Builder::new()
         .name("ipc-server".into())
-        .spawn(move || io_loop(name, rx, sink))
+        .spawn(move || io_loop(name, sink))
         .map_err(|e| format!("Failed to spawn thread: {e}"))?;
 
     Ok(())
 }
 
-/// Stop the running IPC server.
+/// Stop the running IPC server and free all resources.
 #[frb]
 pub fn stop_ipc_server() -> Result<(), String> {
     if !RUNNING.swap(false, Ordering::SeqCst) {
         return Err("IPC server is not running".into());
     }
     CONNECTED.store(false, Ordering::SeqCst);
+    // Drop sender to unblock writer thread (no-op if in accept state)
     if let Ok(mut guard) = TO_IO_TX.lock() {
         *guard = None;
     }
@@ -88,7 +84,6 @@ pub fn send_ipc_message(data: Vec<u8>) -> Result<(), String> {
     if !CONNECTED.load(Ordering::SeqCst) {
         return Err("IPC client is not connected".into());
     }
-    // Surface any async write error from the writer thread
     if let Ok(mut guard) = LAST_ERROR.lock() {
         if let Some(err) = guard.take() {
             return Err(err);
@@ -122,8 +117,8 @@ fn read_frame(mut reader: impl Read) -> io::Result<Vec<u8>> {
 
 // ── I/O thread ──────────────────────────────────────────────────────────────
 
-fn io_loop(name: String, rx: Receiver<Vec<u8>>, sink: StreamSink<Vec<u8>, SseCodec>) {
-    let name = match name.to_fs_name::<GenericFilePath>() {
+fn io_loop(name: String, sink: StreamSink<Vec<u8>, SseCodec>) {
+    let fs_name = match name.to_fs_name::<GenericFilePath>() {
         Ok(n) => n,
         Err(e) => {
             let _ = sink.add(make_frame(TYPE_ERROR, format!("name error: {e}").as_bytes()));
@@ -132,7 +127,7 @@ fn io_loop(name: String, rx: Receiver<Vec<u8>>, sink: StreamSink<Vec<u8>, SseCod
         }
     };
 
-    let listener = match ListenerOptions::new().name(name).create_sync() {
+    let listener = match ListenerOptions::new().name(fs_name).create_sync() {
         Ok(l) => l,
         Err(e) => {
             let _ = sink.add(make_frame(TYPE_ERROR, format!("bind error: {e}").as_bytes()));
@@ -143,80 +138,90 @@ fn io_loop(name: String, rx: Receiver<Vec<u8>>, sink: StreamSink<Vec<u8>, SseCod
 
     let _ = sink.add(make_frame(TYPE_READY, &[]));
 
-    if !RUNNING.load(Ordering::SeqCst) {
-        return;
-    }
+    // ── Accept loop ───────────────────────────────────────────────────────
+    while RUNNING.load(Ordering::SeqCst) {
+        let stream = match listener.accept() {
+            Ok(s) => s,
+            Err(e) => {
+                if RUNNING.load(Ordering::SeqCst) {
+                    let _ = sink.add(
+                        make_frame(TYPE_ERROR, format!("accept error: {e}").as_bytes()),
+                    );
+                }
+                break;
+            }
+        };
 
-    let stream = match listener.accept() {
-        Ok(s) => s,
-        Err(e) => {
-            let _ = sink.add(make_frame(TYPE_ERROR, format!("accept error: {e}").as_bytes()));
-            RUNNING.store(false, Ordering::SeqCst);
-            return;
+        // Create a fresh mpsc channel for this connection
+        let (tx, rx) = mpsc::channel::<Vec<u8>>();
+        if let Ok(mut guard) = TO_IO_TX.lock() {
+            *guard = Some(tx);
         }
-    };
 
-    CONNECTED.store(true, Ordering::SeqCst);
-    let _ = sink.add(make_frame(TYPE_CONNECTED, &[]));
+        CONNECTED.store(true, Ordering::SeqCst);
+        if sink.add(make_frame(TYPE_CONNECTED, &[])).is_err() {
+            CONNECTED.store(false, Ordering::SeqCst);
+            break;
+        }
 
-    // Split into independent read/write halves
-    let (recv_half, send_half) = stream.split();
-    let running = Arc::new(AtomicBool::new(true));
-    let wr = Arc::clone(&running);
+        let (recv_half, send_half) = stream.split();
+        let running = Arc::new(AtomicBool::new(true));
+        let wr = Arc::clone(&running);
 
-    // Channel so the writer thread can report errors back to the main loop.
-    let (err_tx, err_rx) = mpsc::channel::<String>();
+        let (err_tx, err_rx) = mpsc::channel::<String>();
 
-    // Writer thread: consumes mpsc channel, writes framed messages to the client.
-    let writer = thread::spawn(move || {
-        let mut sender = send_half;
-        while wr.load(Ordering::SeqCst) {
-            match rx.recv() {
+        // Writer thread
+        let writer = thread::spawn(move || {
+            let mut sender = send_half;
+            while wr.load(Ordering::SeqCst) {
+                match rx.recv() {
+                    Ok(data) => {
+                        if let Err(e) = write_frame(&mut sender, &data) {
+                            let _ = err_tx.send(format!("write error: {e}"));
+                            break;
+                        }
+                    }
+                    Err(mpsc::RecvError) => break,
+                }
+            }
+            wr.store(false, Ordering::SeqCst);
+        });
+
+        // Reader loop
+        let mut receiver = recv_half;
+        loop {
+            match read_frame(&mut receiver) {
                 Ok(data) => {
-                    if let Err(e) = write_frame(&mut sender, &data) {
-                        let msg = format!("write error: {e}");
-                        let _ = err_tx.send(msg);
+                    if sink.add(make_frame(TYPE_DATA, &data)).is_err() {
                         break;
                     }
                 }
-                Err(mpsc::RecvError) => break,
-            }
-        }
-        wr.store(false, Ordering::SeqCst);
-    });
-
-    // Reader: reads framed messages from the client, pushes to Dart stream.
-    let mut receiver = recv_half;
-    loop {
-        match read_frame(&mut receiver) {
-            Ok(data) => {
-                if sink.add(make_frame(TYPE_DATA, &data)).is_err() {
+                Err(e) => {
+                    let _ = sink.add(
+                        make_frame(TYPE_ERROR, format!("read error: {e}").as_bytes()),
+                    );
                     break;
                 }
             }
-            Err(e) => {
-                let _ =
-                    sink.add(make_frame(TYPE_ERROR, format!("read error: {e}").as_bytes()));
-                break;
+        }
+
+        running.store(false, Ordering::SeqCst);
+        writer.join().ok();
+
+        if let Ok(msg) = err_rx.try_recv() {
+            if let Ok(mut guard) = LAST_ERROR.lock() {
+                *guard = Some(msg.clone());
             }
+            let _ = sink.add(make_frame(TYPE_ERROR, msg.as_bytes()));
+        }
+
+        CONNECTED.store(false, Ordering::SeqCst);
+        if sink.add(make_frame(TYPE_DISCONNECTED, &[])).is_err() {
+            break;
         }
     }
 
-    running.store(false, Ordering::SeqCst);
-    writer.join().ok();
-
-    // Forward any writer-thread error to the Dart side.
-    if let Ok(msg) = err_rx.try_recv() {
-        // Store for send_ipc_message to surface
-        if let Ok(mut guard) = LAST_ERROR.lock() {
-            *guard = Some(msg.clone());
-        }
-        let _ = sink.add(make_frame(TYPE_ERROR, msg.as_bytes()));
-    }
-
-    CONNECTED.store(false, Ordering::SeqCst);
-    let _ = sink.add(make_frame(TYPE_DISCONNECTED, &[]));
-
+    // ── Teardown ──────────────────────────────────────────────────────────
     RUNNING.store(false, Ordering::SeqCst);
     if let Ok(mut guard) = TO_IO_TX.lock() {
         *guard = None;

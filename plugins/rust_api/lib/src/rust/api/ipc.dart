@@ -9,12 +9,13 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 // These functions are ignored because they are not marked as `pub`: `io_loop`, `make_frame`, `read_frame`, `write_frame`
 
 /// Start an IPC server. On Windows uses `\\.\pipe\<name>`, on Unix a local socket file.
+/// The server survives client disconnect and accepts new connections.
 /// Received messages are pushed to `sink`, exposed as `Stream<Uint8List>` on the Dart side.
-/// The server stops automatically when the client disconnects, or call `stop_ipc_server`.
+/// Call `stop_ipc_server` to tear down.
 Stream<Uint8List> startIpcServer({required String name}) =>
     RustLib.instance.api.crateApiIpcStartIpcServer(name: name);
 
-/// Stop the running IPC server.
+/// Stop the running IPC server and free all resources.
 Future<void> stopIpcServer() => RustLib.instance.api.crateApiIpcStopIpcServer();
 
 /// Returns true when a client is connected to the IPC server.
