@@ -14,24 +14,6 @@ const _typeDisconnected = 0x02;
 const _typeData = 0x03;
 const _typeError = 0x04;
 
-abstract class CoreTransport {
-  final String address;
-  final StreamController<Uint8List> _dataController =
-      StreamController<Uint8List>();
-
-  void Function()? onDisconnect;
-
-  CoreTransport(this.address);
-
-  Completer<void> get connectionCompleter;
-
-  Future<void> init();
-
-  void send(String message);
-
-  Future<void> close();
-}
-
 class IPCCoreTransport {
   final String address;
   final StreamController<Uint8List> _dataController =
@@ -49,8 +31,9 @@ class IPCCoreTransport {
   Stream<Uint8List> get dataStream => _dataController.stream;
 
   Future<void> init() async {
-    final stream = startIpcServer(name: address);
-    _subscription = stream.listen(
+    try {
+      final stream = restartIpcServer(name: address);
+      _subscription = stream.listen(
       (data) {
         if (data.isEmpty) return;
         final type = data[0];
@@ -95,6 +78,13 @@ class IPCCoreTransport {
       cancelOnError: false,
     );
     await _readyCompleter.future;
+    } catch (e) {
+      commonPrint.log(
+        'Failed to start IPC server: $e',
+        logLevel: LogLevel.error,
+      );
+      rethrow;
+    }
   }
 
   void send(String message) {

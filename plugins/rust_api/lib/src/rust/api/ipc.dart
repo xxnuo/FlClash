@@ -6,23 +6,21 @@
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `io_loop`, `make_frame`, `read_frame`, `write_frame`
+// These functions are ignored because they are not marked as `pub`: `cleanup_socket`, `io_loop`, `make_frame`, `read_frame`, `shutdown_server`, `write_frame`
 
-/// Start an IPC server. On Windows uses `\\.\pipe\<name>`, on Unix a local socket file.
-/// The server survives client disconnect and accepts new connections.
-/// Received messages are pushed to `sink`, exposed as `Stream<Uint8List>` on the Dart side.
-/// Call `stop_ipc_server` to tear down.
-Stream<Uint8List> startIpcServer({required String name}) =>
-    RustLib.instance.api.crateApiIpcStartIpcServer(name: name);
+Stream<Uint8List> restartIpcServer({required String name}) =>
+    RustLib.instance.api.crateApiIpcRestartIpcServer(name: name);
 
 /// Stop the running IPC server and free all resources.
 Future<void> stopIpcServer() => RustLib.instance.api.crateApiIpcStopIpcServer();
 
-/// Returns true when a client is connected to the IPC server.
+/// Returns whether the IPC server is currently listening.
+Future<bool> ipcServerStatus() =>
+    RustLib.instance.api.crateApiIpcIpcServerStatus();
+
+/// Returns whether a client (Go core) is currently connected.
 Future<bool> isIpcConnected() =>
     RustLib.instance.api.crateApiIpcIsIpcConnected();
 
-/// Send a message to the connected client.
-/// Returns an error if no client is connected, or if a previous async write failed.
 Future<void> sendIpcMessage({required List<int> data}) =>
     RustLib.instance.api.crateApiIpcSendIpcMessage(data: data);

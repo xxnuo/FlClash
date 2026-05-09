@@ -50,6 +50,9 @@ class CoreService extends CoreHandlerInterface {
 
     _transport.onDisconnect = () {
       _handleInvokeCrashEvent();
+      if (!_shutdownCompleter.isCompleted) {
+        _shutdownCompleter.complete(true);
+      }
     };
 
     _transport.dataStream

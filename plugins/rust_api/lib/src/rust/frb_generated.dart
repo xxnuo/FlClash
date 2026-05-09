@@ -66,7 +66,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.12.0';
 
   @override
-  int get rustContentHash => -1109143937;
+  int get rustContentHash => -514549545;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -80,11 +80,13 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
 abstract class RustLibApi extends BaseApi {
   Future<void> crateApiInitInitApp();
 
+  Future<bool> crateApiIpcIpcServerStatus();
+
   Future<bool> crateApiIpcIsIpcConnected();
 
-  Future<void> crateApiIpcSendIpcMessage({required List<int> data});
+  Stream<Uint8List> crateApiIpcRestartIpcServer({required String name});
 
-  Stream<Uint8List> crateApiIpcStartIpcServer({required String name});
+  Future<void> crateApiIpcSendIpcMessage({required List<int> data});
 
   Future<void> crateApiIpcStopIpcServer();
 }
@@ -125,7 +127,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "init_app", argNames: []);
 
   @override
-  Future<bool> crateApiIpcIsIpcConnected() {
+  Future<bool> crateApiIpcIpcServerStatus() {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -134,6 +136,33 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             generalizedFrbRustBinding,
             serializer,
             funcId: 2,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_bool,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiIpcIpcServerStatusConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiIpcIpcServerStatusConstMeta =>
+      const TaskConstMeta(debugName: "ipc_server_status", argNames: []);
+
+  @override
+  Future<bool> crateApiIpcIsIpcConnected() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 3,
             port: port_,
           );
         },
@@ -152,35 +181,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "is_ipc_connected", argNames: []);
 
   @override
-  Future<void> crateApiIpcSendIpcMessage({required List<int> data}) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_list_prim_u_8_loose(data, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 3,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_String,
-        ),
-        constMeta: kCrateApiIpcSendIpcMessageConstMeta,
-        argValues: [data],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateApiIpcSendIpcMessageConstMeta =>
-      const TaskConstMeta(debugName: "send_ipc_message", argNames: ["data"]);
-
-  @override
-  Stream<Uint8List> crateApiIpcStartIpcServer({required String name}) {
+  Stream<Uint8List> crateApiIpcRestartIpcServer({required String name}) {
     final sink = RustStreamSink<Uint8List>();
     unawaited(
       handler.executeNormal(
@@ -200,7 +201,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             decodeSuccessData: sse_decode_unit,
             decodeErrorData: sse_decode_String,
           ),
-          constMeta: kCrateApiIpcStartIpcServerConstMeta,
+          constMeta: kCrateApiIpcRestartIpcServerConstMeta,
           argValues: [name, sink],
           apiImpl: this,
         ),
@@ -209,10 +210,39 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     return sink.stream;
   }
 
-  TaskConstMeta get kCrateApiIpcStartIpcServerConstMeta => const TaskConstMeta(
-    debugName: "start_ipc_server",
-    argNames: ["name", "sink"],
-  );
+  TaskConstMeta get kCrateApiIpcRestartIpcServerConstMeta =>
+      const TaskConstMeta(
+        debugName: "restart_ipc_server",
+        argNames: ["name", "sink"],
+      );
+
+  @override
+  Future<void> crateApiIpcSendIpcMessage({required List<int> data}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_list_prim_u_8_loose(data, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 5,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiIpcSendIpcMessageConstMeta,
+        argValues: [data],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiIpcSendIpcMessageConstMeta =>
+      const TaskConstMeta(debugName: "send_ipc_message", argNames: ["data"]);
 
   @override
   Future<void> crateApiIpcStopIpcServer() {
@@ -223,7 +253,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 5,
+            funcId: 6,
             port: port_,
           );
         },
