@@ -3,7 +3,6 @@ use flutter_rust_bridge::for_generated::SseCodec;
 use flutter_rust_bridge::frb;
 use interprocess::local_socket::prelude::*;
 use interprocess::local_socket::{GenericFilePath, ListenerNonblockingMode, ListenerOptions};
-use interprocess::TryClone;
 use std::io::{self, Read, Write};
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -187,21 +186,15 @@ fn write_frame(mut writer: impl Write, data: &[u8]) -> io::Result<()> {
     let len = data.len() as u32;
     writer.write_all(&len.to_le_bytes())?;
     writer.write_all(data)?;
-    Ok(())
+    writer.flush()
 }
 
 fn read_frame(mut reader: impl Read) -> io::Result<Vec<u8>> {
-    let t0 = std::time::Instant::now();
     let mut len_buf = [0u8; 4];
     reader.read_exact(&mut len_buf)?;
-    let t1 = t0.elapsed();
     let len = u32::from_le_bytes(len_buf) as usize;
     let mut payload = vec![0u8; len];
     reader.read_exact(&mut payload)?;
-    let t2 = t0.elapsed();
-    ipc_debug!(
-        "[IPC] read_frame: header={t1:?} payload={t2:?} len={len}"
-    );
     Ok(payload)
 }
 
@@ -320,30 +313,14 @@ fn io_loop(name: String, sink: StreamSink<Vec<u8>, SseCodec>, gen: u64) {
             break;
         }
 
-        // Clone stream to give reader and writer independent handles.
-        // On Windows this prevents I/O serialization deadlock (shared
-        // handle serializes ReadFileEx/WriteFileEx); on Unix it's a
-        // harmless dup().
-        let write_stream = match stream.try_clone() {
-            Ok(s) => s,
-            Err(e) => {
-                ipc_debug!("[IPC] io_loop[{gen}]: try_clone error: {e}");
-                let _ = sink.add(make_frame(
-                    TYPE_ERROR,
-                    format!("try_clone error: {e}").as_bytes(),
-                ));
-                continue;
-            }
-        };
-
-        let (recv_half, _) = stream.split();
+        let (recv_half, send_half) = stream.split();
         let running = Arc::new(AtomicBool::new(true));
         let wr = Arc::clone(&running);
 
         let (err_tx, err_rx) = mpsc::channel::<String>();
 
         let writer = thread::spawn(move || {
-            let (_, mut sender) = write_stream.split();
+            let mut sender = send_half;
             while wr.load(Ordering::SeqCst) {
                 match rx.recv() {
                     Ok(data) => {
@@ -360,18 +337,12 @@ fn io_loop(name: String, sink: StreamSink<Vec<u8>, SseCodec>, gen: u64) {
 
         let mut receiver = recv_half;
         loop {
-            let read_start = std::time::Instant::now();
             match read_frame(&mut receiver) {
                 Ok(data) => {
-                    let read_dur = read_start.elapsed();
                     if sink.add(make_frame(TYPE_DATA, &data)).is_err() {
                         ipc_debug!("[IPC] io_loop[{gen}]: sink closed on TYPE_DATA");
                         break;
                     }
-                    ipc_debug!(
-                        "[IPC] io_loop[{gen}]: read={read_dur:?} sink_add={:?}",
-                        read_start.elapsed() - read_dur
-                    );
                 }
                 Err(e) => {
                     ipc_debug!("[IPC] io_loop[{gen}]: read error: {e}");
