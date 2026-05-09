@@ -734,6 +734,9 @@ class ProxiesAction extends _$ProxiesAction {
 
   Future<void> updateGroups() async {
     try {
+      if (ref.read(initProvider)) {
+        return;
+      }
       commonPrint.log('updateGroups');
       ref.read(groupsProvider.notifier).value = await retry(
         task: () async {
