@@ -130,17 +130,13 @@ class CoreService extends CoreHandlerInterface {
 
   @override
   Future<bool> shutdown(bool isUser) async {
-    if (!_transport.connectionCompleter.isCompleted && _process == null) {
-      return false;
-    }
     _shutdownCompleter = Completer();
-    // Close the current connection (transport stays alive for reconnection)
     if (system.isWindows) {
       await request.stopCoreByHelper();
     }
+    _transport.disconnected();
     _process?.kill();
     _process = null;
-    _transport.disconnected();
     _clearCompleter();
     if (isUser) {
       return _shutdownCompleter.future;
