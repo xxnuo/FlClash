@@ -32,12 +32,10 @@ func sendMessage(message Message) {
 }
 
 func writeFrame(w io.Writer, data []byte) error {
-	lenBuf := make([]byte, 4)
-	binary.LittleEndian.PutUint32(lenBuf, uint32(len(data)))
-	if _, err := w.Write(lenBuf); err != nil {
-		return err
-	}
-	_, err := w.Write(data)
+	frame := make([]byte, 4+len(data))
+	binary.LittleEndian.PutUint32(frame, uint32(len(data)))
+	copy(frame[4:], data)
+	_, err := w.Write(frame)
 	return err
 }
 

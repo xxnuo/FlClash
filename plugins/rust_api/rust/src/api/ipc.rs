@@ -190,11 +190,17 @@ fn write_frame(mut writer: impl Write, data: &[u8]) -> io::Result<()> {
 }
 
 fn read_frame(mut reader: impl Read) -> io::Result<Vec<u8>> {
+    let t0 = std::time::Instant::now();
     let mut len_buf = [0u8; 4];
     reader.read_exact(&mut len_buf)?;
+    let t1 = t0.elapsed();
     let len = u32::from_le_bytes(len_buf) as usize;
     let mut payload = vec![0u8; len];
     reader.read_exact(&mut payload)?;
+    let t2 = t0.elapsed();
+    ipc_debug!(
+        "[IPC] read_frame: header={t1:?} payload={t2:?} len={len}"
+    );
     Ok(payload)
 }
 
@@ -337,12 +343,18 @@ fn io_loop(name: String, sink: StreamSink<Vec<u8>, SseCodec>, gen: u64) {
 
         let mut receiver = recv_half;
         loop {
+            let read_start = std::time::Instant::now();
             match read_frame(&mut receiver) {
                 Ok(data) => {
+                    let read_dur = read_start.elapsed();
                     if sink.add(make_frame(TYPE_DATA, &data)).is_err() {
                         ipc_debug!("[IPC] io_loop[{gen}]: sink closed on TYPE_DATA");
                         break;
                     }
+                    ipc_debug!(
+                        "[IPC] io_loop[{gen}]: read={read_dur:?} sink_add={:?}",
+                        read_start.elapsed() - read_dur
+                    );
                 }
                 Err(e) => {
                     ipc_debug!("[IPC] io_loop[{gen}]: read error: {e}");
