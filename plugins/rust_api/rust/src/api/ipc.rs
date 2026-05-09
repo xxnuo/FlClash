@@ -18,7 +18,6 @@ static LAST_ERROR: Mutex<Option<String>> = Mutex::new(None);
 static IO_HANDLE: Mutex<Option<thread::JoinHandle<()>>> = Mutex::new(None);
 static GENERATION: AtomicU64 = AtomicU64::new(0);
 
-// ── Wire format ──────────────────────────────────────────────────────────────
 
 const TYPE_READY: u8 = 0x00;
 const TYPE_CONNECTED: u8 = 0x01;
@@ -46,21 +45,12 @@ fn cleanup_socket(path: &str) {
     }
 }
 
-/// Stop the running server and start a new one.
-///
-/// The old io thread is signalled to stop and abandoned — it will terminate
-/// on its own when the Go core disconnects. A generation counter prevents
-/// the old thread from cleaning up the new server's resources on exit.
 #[frb]
 pub fn restart_ipc_server(
     name: String,
     sink: StreamSink<Vec<u8>, SseCodec>,
 ) -> Result<(), String> {
-    // Bump generation first so the old thread, when it eventually exits,
-    // will skip all global-state cleanup (RUNNING, TO_IO_TX, socket, IO_HANDLE).
     GENERATION.fetch_add(1, Ordering::SeqCst);
-
-    // Signal old server to stop.
     RUNNING.store(false, Ordering::SeqCst);
     CONNECTED.store(false, Ordering::SeqCst);
     if let Ok(mut guard) = TO_IO_TX.lock() {
@@ -89,7 +79,6 @@ pub fn restart_ipc_server(
     Ok(())
 }
 
-/// Stop the running IPC server and free all resources.
 #[frb]
 pub fn stop_ipc_server() -> Result<(), String> {
     if !RUNNING.load(Ordering::SeqCst) {
@@ -108,13 +97,11 @@ pub fn stop_ipc_server() -> Result<(), String> {
     Ok(())
 }
 
-/// Returns whether the IPC server is currently listening.
 #[frb]
 pub fn ipc_server_status() -> bool {
     RUNNING.load(Ordering::SeqCst)
 }
 
-/// Returns whether a client (Go core) is currently connected.
 #[frb]
 pub fn is_ipc_connected() -> bool {
     CONNECTED.load(Ordering::SeqCst)
@@ -156,20 +143,18 @@ fn read_frame(mut reader: impl Read) -> io::Result<Vec<u8>> {
     Ok(payload)
 }
 
-/// Whether this generation is still the active one. Used on every exit path
-/// to prevent stale threads from corrupting the new server's global state.
-fn is_current_gen(my_gen: u64) -> bool {
-    GENERATION.load(Ordering::SeqCst) == my_gen
+fn is_current_gen(gen: u64) -> bool {
+    GENERATION.load(Ordering::SeqCst) == gen
 }
 
 fn io_loop(name: String, sink: StreamSink<Vec<u8>, SseCodec>) {
-    let my_gen = GENERATION.load(Ordering::SeqCst);
+    let gen = GENERATION.load(Ordering::SeqCst);
 
     let fs_name = match name.clone().to_fs_name::<GenericFilePath>() {
         Ok(n) => n,
         Err(e) => {
             let _ = sink.add(make_frame(TYPE_ERROR, format!("name error: {e}").as_bytes()));
-            if is_current_gen(my_gen) {
+            if is_current_gen(gen) {
                 RUNNING.store(false, Ordering::SeqCst);
             }
             return;
@@ -180,7 +165,7 @@ fn io_loop(name: String, sink: StreamSink<Vec<u8>, SseCodec>) {
         Ok(l) => l,
         Err(e) => {
             let _ = sink.add(make_frame(TYPE_ERROR, format!("bind error: {e}").as_bytes()));
-            if is_current_gen(my_gen) {
+            if is_current_gen(gen) {
                 RUNNING.store(false, Ordering::SeqCst);
             }
             return;
@@ -192,7 +177,7 @@ fn io_loop(name: String, sink: StreamSink<Vec<u8>, SseCodec>) {
             TYPE_ERROR,
             format!("set_nonblocking error: {e}").as_bytes(),
         ));
-        if is_current_gen(my_gen) {
+        if is_current_gen(gen) {
             RUNNING.store(false, Ordering::SeqCst);
         }
         return;
@@ -294,10 +279,7 @@ fn io_loop(name: String, sink: StreamSink<Vec<u8>, SseCodec>) {
         }
     }
 
-    // Only mutate global state if we're still the active generation.
-    // restart_ipc_server bumps GENERATION before spawning the new thread,
-    // so a stale thread will see is_current_gen == false and skip cleanup.
-    if is_current_gen(my_gen) {
+    if is_current_gen(gen) {
         RUNNING.store(false, Ordering::SeqCst);
         if let Ok(mut guard) = TO_IO_TX.lock() {
             *guard = None;
