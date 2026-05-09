@@ -65,10 +65,7 @@ class System {
   }
 
   static String _shellEscape(String value) {
-    return value
-        .replaceAll(r'\', r'\\')
-        .replaceAll('"', r'\"')
-        .replaceAll(r'$', r'\$');
+    return "'${value.replaceAll("'", "'\\''")}'";
   }
 
   Future<AuthorizeCode> authorizeCore() async {
@@ -89,7 +86,7 @@ class System {
     }
 
     if (system.isMacOS) {
-      final escapedPath = appPath.corePath.replaceAll(' ', '\\ ');
+      final escapedPath = _shellEscape(appPath.corePath);
       final shell = 'chown root:admin $escapedPath && chmod +sx $escapedPath';
       final arguments = [
         '-e',
@@ -116,7 +113,7 @@ class System {
       final escapedCorePath = _shellEscape(appPath.corePath);
       final arguments = [
         '-c',
-        'echo "$escapedPassword" | sudo -S chown root:root "$escapedCorePath" && echo "$escapedPassword" | sudo -S chmod +sx "$escapedCorePath"',
+        'echo $escapedPassword | sudo -S chown root:root $escapedCorePath && echo $escapedPassword | sudo -S chmod +sx $escapedCorePath',
       ];
       final result = await Process.run(shell, arguments);
       if (result.exitCode != 0) {
