@@ -81,7 +81,7 @@ class CoreService extends CoreHandlerInterface {
 
   void _handleInvokeCrashEvent() {
     coreEventManager.sendEvent(
-      const CoreEvent(type: CoreEventType.crash, data: 'socket done'),
+      const CoreEvent(type: CoreEventType.crash, data: 'core done'),
     );
   }
 
