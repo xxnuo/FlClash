@@ -94,11 +94,13 @@ abstract class CoreHandlerInterface with CoreInterface {
       return null;
     }
     return await utils.handleWatch(
-      function: () async {
+      onStart: () {
         commonPrint.log('Invoke ${method.name} ${DateTime.now()} $data');
+      },
+      function: () async {
         return invoke<T>(method: method, data: data, timeout: timeout);
       },
-      onWatch: (data, elapsedMilliseconds) {
+      onEnd: (data, elapsedMilliseconds) {
         commonPrint.log('Invoke ${method.name} ${elapsedMilliseconds}ms');
       },
     );

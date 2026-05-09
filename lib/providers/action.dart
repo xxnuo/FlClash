@@ -486,9 +486,11 @@ class CoreAction extends _$CoreAction {
 
   Future<void> initCore() async {
     final isInit = await coreController.isInit;
+
     final version = ref.read(versionProvider);
     if (!isInit) {
-      await coreController.init(version);
+      final res = await coreController.init(version);
+      commonPrint.log('init result: $res');
     } else {
       await ref.read(proxiesActionProvider.notifier).updateGroups();
     }

@@ -4,8 +4,9 @@ use flutter_rust_bridge::frb;
 use interprocess::local_socket::prelude::*;
 use interprocess::local_socket::{GenericFilePath, ListenerOptions};
 use std::io::{self, Read, Write};
+use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{self, Receiver, Sender};
+use std::sync::mpsc::{self, Sender};
 use std::sync::{Arc, Mutex};
 use std::thread;
 
@@ -39,6 +40,20 @@ fn make_frame(ty: u8, payload: &[u8]) -> Vec<u8> {
     v
 }
 
+/// Delete the Unix domain socket file. No-op on Windows (named pipes).
+fn cleanup_socket(path: &str) {
+    #[cfg(unix)]
+    {
+        if Path::new(path).exists() {
+            let _ = std::fs::remove_file(path);
+        }
+    }
+    #[cfg(windows)]
+    {
+        let _ = path;
+    }
+}
+
 /// Start an IPC server. On Windows uses `\\.\pipe\<name>`, on Unix a local socket file.
 /// The server survives client disconnect and accepts new connections.
 /// Received messages are pushed to `sink`, exposed as `Stream<Uint8List>` on the Dart side.
@@ -46,8 +61,23 @@ fn make_frame(ty: u8, payload: &[u8]) -> Vec<u8> {
 #[frb]
 pub fn start_ipc_server(name: String, sink: StreamSink<Vec<u8>, SseCodec>) -> Result<(), String> {
     if RUNNING.swap(true, Ordering::SeqCst) {
-        return Err("IPC server is already running".into());
+        // Flutter hot restart reloads Dart but Rust statics persist.
+        // Clean up the previous run so we can start fresh.
+        RUNNING.store(false, Ordering::SeqCst);
+        CONNECTED.store(false, Ordering::SeqCst);
+        if let Ok(mut guard) = TO_IO_TX.lock() {
+            *guard = None;
+        }
+        // Give the old io thread a moment to see RUNNING=false and exit
+        std::thread::sleep(std::time::Duration::from_millis(50));
+        // Clean up stale socket file from the old run
+        cleanup_socket(&name);
+        // swap set RUNNING to true above; we stored false for cleanup, restore it
+        RUNNING.store(true, Ordering::SeqCst);
     }
+
+    // Clean up stale socket file from previous crash
+    cleanup_socket(&name);
 
     thread::Builder::new()
         .name("ipc-server".into())
@@ -118,7 +148,7 @@ fn read_frame(mut reader: impl Read) -> io::Result<Vec<u8>> {
 // ── I/O thread ──────────────────────────────────────────────────────────────
 
 fn io_loop(name: String, sink: StreamSink<Vec<u8>, SseCodec>) {
-    let fs_name = match name.to_fs_name::<GenericFilePath>() {
+    let fs_name = match name.clone().to_fs_name::<GenericFilePath>() {
         Ok(n) => n,
         Err(e) => {
             let _ = sink.add(make_frame(TYPE_ERROR, format!("name error: {e}").as_bytes()));
@@ -206,6 +236,10 @@ fn io_loop(name: String, sink: StreamSink<Vec<u8>, SseCodec>) {
         }
 
         running.store(false, Ordering::SeqCst);
+        // Drop sender so rx.recv() in writer thread unblocks with RecvError
+        if let Ok(mut guard) = TO_IO_TX.lock() {
+            *guard = None;
+        }
         writer.join().ok();
 
         if let Ok(msg) = err_rx.try_recv() {
@@ -226,4 +260,5 @@ fn io_loop(name: String, sink: StreamSink<Vec<u8>, SseCodec>) {
     if let Ok(mut guard) = TO_IO_TX.lock() {
         *guard = None;
     }
+    cleanup_socket(&name);
 }

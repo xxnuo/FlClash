@@ -13,7 +13,7 @@ import 'transport.dart';
 class CoreService extends CoreHandlerInterface {
   static CoreService? _instance;
 
-  late final CoreTransport _transport;
+  late final IPCCoreTransport _transport;
 
   Completer<bool> _shutdownCompleter = Completer();
 
@@ -28,7 +28,7 @@ class CoreService extends CoreHandlerInterface {
 
   CoreService._internal() {
     _transport = IPCCoreTransport(
-      system.isWindows ? windowsPipeName : unixSocketPath,
+      address: system.isWindows ? windowsPipeName : unixSocketPath,
     );
     _initServer();
   }
@@ -50,9 +50,6 @@ class CoreService extends CoreHandlerInterface {
 
     _transport.onDisconnect = () {
       _handleInvokeCrashEvent();
-      if (!_shutdownCompleter.isCompleted) {
-        _shutdownCompleter.complete(true);
-      }
     };
 
     _transport.dataStream
@@ -124,6 +121,7 @@ class CoreService extends CoreHandlerInterface {
   }
 
   Future<void> sendMessage(String message) async {
+    await _transport.connectionCompleter.future;
     _transport.send(message);
   }
 
@@ -139,6 +137,7 @@ class CoreService extends CoreHandlerInterface {
     }
     _process?.kill();
     _process = null;
+    _transport.disconnected();
     _clearCompleter();
     if (isUser) {
       return _shutdownCompleter.future;

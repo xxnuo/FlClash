@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:fl_clash/common/common.dart';
@@ -26,8 +25,6 @@ abstract class CoreTransport {
 
   Completer<void> get connectionCompleter;
 
-  Stream<Uint8List> get dataStream => _dataController.stream;
-
   Future<void> init();
 
   void send(String message);
@@ -35,21 +32,23 @@ abstract class CoreTransport {
   Future<void> close();
 }
 
-class IPCCoreTransport extends CoreTransport {
+class IPCCoreTransport {
+  final String address;
+  final StreamController<Uint8List> _dataController =
+      StreamController<Uint8List>();
   StreamSubscription<Uint8List>? _subscription;
   Completer<void> _completer = Completer<void>();
   Completer<void> _readyCompleter = Completer<void>();
 
-  IPCCoreTransport(super.address);
+  void Function()? onDisconnect;
 
-  @override
+  IPCCoreTransport({required this.address});
+
   Completer<void> get connectionCompleter => _completer;
 
-  bool get isConnected => _completer.isCompleted;
+  Stream<Uint8List> get dataStream => _dataController.stream;
 
-  @override
   Future<void> init() async {
-    await _deleteSocketFile();
     final stream = startIpcServer(name: address);
     _subscription = stream.listen(
       (data) {
@@ -58,14 +57,21 @@ class IPCCoreTransport extends CoreTransport {
         final payload = data.length > 1 ? data.sublist(1) : Uint8List(0);
         switch (type) {
           case _typeReady:
-            if (!_readyCompleter.isCompleted) _readyCompleter.complete();
+            commonPrint.log('IPC Ready');
+            if (_readyCompleter.isCompleted) {
+              break;
+            }
+            _readyCompleter.complete();
             break;
           case _typeConnected:
-            if (_completer.isCompleted) _completer = Completer<void>();
+            commonPrint.log('IPC Connected');
+            if (_completer.isCompleted) {
+              break;
+            }
             _completer.complete();
             break;
           case _typeDisconnected:
-            if (!_completer.isCompleted) _completer.complete();
+            commonPrint.log('IPC Disconnected');
             _completer = Completer<void>();
             onDisconnect?.call();
             break;
@@ -91,29 +97,20 @@ class IPCCoreTransport extends CoreTransport {
     await _readyCompleter.future;
   }
 
-  @override
   void send(String message) {
     sendIpcMessage(data: utf8.encode(message));
   }
 
-  Future<void> _deleteSocketFile() async {
-    if (system.isWindows) {
-      return;
-    }
-    final file = File(address);
-    await file.safeDelete();
+  void disconnected() {
+    _completer = Completer<void>();
   }
 
-  @override
   Future<void> close() async {
     await _subscription?.cancel();
     _subscription = null;
     await stopIpcServer();
-    if (!_completer.isCompleted) _completer.complete();
-    _completer = Completer<void>();
-    if (!_readyCompleter.isCompleted) _readyCompleter.complete();
     _readyCompleter = Completer<void>();
-    await _deleteSocketFile();
+    _completer = Completer<void>();
     await _dataController.close();
   }
 }

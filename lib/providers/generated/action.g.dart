@@ -193,7 +193,7 @@ final class CoreActionProvider extends $NotifierProvider<CoreAction, void> {
   }
 }
 
-String _$coreActionHash() => r'cd5d7571642428564521beb696bf66167c9d979b';
+String _$coreActionHash() => r'5cec90d792c879ed9bac1da1311ce10e56feb427';
 
 abstract class _$CoreAction extends $Notifier<void> {
   void build();

@@ -552,12 +552,6 @@ ColorScheme genColorScheme(
 }
 
 @riverpod
-SetupState? currentSetupState(Ref ref) {
-  final profileId = ref.watch(currentProfileIdProvider);
-  return ref.watch(setupStateProvider(profileId)).value;
-}
-
-@riverpod
 Brightness currentBrightness(Ref ref) {
   final themeMode = ref.watch(
     themeSettingProvider.select((state) => state.themeMode),
@@ -802,24 +796,15 @@ Future<SetupState> setupState(Ref ref, int? profileId) async {
   List<Rule> addedRules = [];
   Script? script;
   if (profileId != null) {
-    final reactive = profileId == ref.read(currentProfileIdProvider);
     if (overwriteType == OverwriteType.standard) {
-      addedRules = reactive
-          ? await ref.watch(addedRulesStreamProvider(profileId).future)
-          : await database.rulesDao.queryAddedRules(profileId).get();
+      addedRules = await database.rulesDao.queryAddedRules(profileId).get();
     } else if (overwriteType == OverwriteType.script) {
-      script = reactive
-          ? await ref.watch(scriptProvider(scriptId).future)
-          : (scriptId == null
-                ? null
-                : await database.scriptsDao.get(scriptId).getSingleOrNull());
+      script = scriptId == null
+          ? null
+          : await database.scriptsDao.get(scriptId).getSingleOrNull();
     } else {
-      rules = reactive
-          ? await ref.watch(profileCustomRulesProvider(profileId).future)
-          : await database.rulesDao.queryProfileCustomRules(profileId).get();
-      proxyGroups = reactive
-          ? await ref.watch(proxyGroupsProvider(profileId).future)
-          : await database.proxyGroupsDao.query(profileId).get();
+      rules = await database.rulesDao.queryProfileCustomRules(profileId).get();
+      proxyGroups = await database.proxyGroupsDao.query(profileId).get();
     }
   }
   return SetupState(

@@ -6,10 +6,12 @@ import (
 	"encoding/binary"
 	"encoding/json"
 	"io"
+	"sync"
 )
 
 var (
-	conn io.ReadWriteCloser
+	conn   io.ReadWriteCloser
+	connMu sync.Mutex
 )
 
 func (result ActionResult) send() {
@@ -57,6 +59,8 @@ func send(data []byte) {
 		logError("send conn nil")
 		return
 	}
+	connMu.Lock()
+	defer connMu.Unlock()
 	if err := writeFrame(conn, data); err != nil {
 		logError("server write error: %v", err)
 	}

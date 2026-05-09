@@ -174,8 +174,12 @@ class Utils {
     if (patch1 != patch2) {
       return patch1.compareTo(patch2);
     }
-    final int build1 = version1.contains('+') ? int.parse(version1.split('+')[1]) : 0;
-    final int build2 = version2.contains('+') ? int.parse(version2.split('+')[1]) : 0;
+    final int build1 = version1.contains('+')
+        ? int.parse(version1.split('+')[1])
+        : 0;
+    final int build2 = version2.contains('+')
+        ? int.parse(version2.split('+')[1])
+        : 0;
     return build1.compareTo(build2);
   }
 
@@ -326,13 +330,15 @@ class Utils {
 
   FutureOr<T> handleWatch<T>({
     required Function function,
-    required void Function(T data, int elapsedMilliseconds) onWatch,
+    required void Function() onStart,
+    required void Function(T data, int elapsedMilliseconds) onEnd,
   }) async {
     if (kDebugMode && watchExecution) {
+      onStart();
       final stopwatch = Stopwatch()..start();
       final res = await function();
       stopwatch.stop();
-      onWatch(res, stopwatch.elapsedMilliseconds);
+      onEnd(res, stopwatch.elapsedMilliseconds);
       return res;
     }
     return await function();

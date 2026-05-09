@@ -30,14 +30,11 @@ class _CoreContainerState extends ConsumerState<CoreManager>
   void initState() {
     super.initState();
     coreEventManager.addListener(this);
-    ref.listenManual(
-      currentSetupStateProvider.select((state) => state?.profileId),
-      (prev, next) {
-        if (prev != next) {
-          ref.read(setupActionProvider.notifier).fullSetup();
-        }
-      },
-    );
+    ref.listenManual(currentProfileIdProvider, (prev, next) {
+      if (prev != next) {
+        ref.read(setupActionProvider.notifier).fullSetup();
+      }
+    });
     ref.listenManual(updateParamsProvider, (prev, next) {
       if (prev != next) {
         ref.read(setupActionProvider.notifier).updateConfigDebounce();
