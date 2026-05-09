@@ -186,7 +186,10 @@ fn write_frame(mut writer: impl Write, data: &[u8]) -> io::Result<()> {
     let len = data.len() as u32;
     writer.write_all(&len.to_le_bytes())?;
     writer.write_all(data)?;
-    writer.flush()
+    // No flush: matching Unix domain socket behavior (fire-and-forget).
+    // FlushFileBuffers on the same handle interferes with the reader
+    // thread's ReadFileEx APC delivery, causing 180s stalls.
+    Ok(())
 }
 
 fn read_frame(mut reader: impl Read) -> io::Result<Vec<u8>> {
