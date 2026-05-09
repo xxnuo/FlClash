@@ -89,9 +89,8 @@ class System {
     }
 
     if (system.isMacOS) {
-      final escapedPath = _shellEscape(appPath.corePath);
-      final shell =
-          'chown root:admin "$escapedPath" && chmod +sx "$escapedPath"';
+      final escapedPath = appPath.corePath.replaceAll(' ', '\\ ');
+      final shell = 'chown root:admin $escapedPath && chmod +sx $escapedPath';
       final arguments = [
         '-e',
         'do shell script "$shell" with administrator privileges',
