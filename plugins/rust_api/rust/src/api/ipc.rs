@@ -14,6 +14,13 @@ use std::time::Duration;
 #[cfg(unix)]
 use std::os::unix::io::RawFd;
 
+macro_rules! ipc_debug {
+    ($($arg:tt)*) => {
+        #[cfg(debug_assertions)]
+        eprintln!($($arg)*);
+    };
+}
+
 static RUNNING: AtomicBool = AtomicBool::new(false);
 static CONNECTED: AtomicBool = AtomicBool::new(false);
 static LAST_ERROR: Mutex<Option<String>> = Mutex::new(None);
@@ -63,7 +70,7 @@ pub fn restart_ipc_server(
     sink: StreamSink<Vec<u8>, SseCodec>,
 ) -> Result<(), String> {
     let new_gen = GENERATION.fetch_add(1, Ordering::SeqCst) + 1;
-    eprintln!("[IPC] restart_ipc_server: gen={new_gen}, name={name}");
+    ipc_debug!("[IPC] restart_ipc_server: gen={new_gen}, name={name}");
 
     shutdown_old_fd();
 
@@ -78,29 +85,29 @@ pub fn restart_ipc_server(
         })
         .unwrap_or(None);
     if let Some(handle) = old_handle {
-        eprintln!("[IPC] restart_ipc_server: joining old thread...");
+        ipc_debug!("[IPC] restart_ipc_server: joining old thread...");
         let _ = handle.join();
-        eprintln!("[IPC] restart_ipc_server: old thread joined");
+        ipc_debug!("[IPC] restart_ipc_server: old thread joined");
     }
 
     cleanup_socket(&name);
 
     RUNNING.store(true, Ordering::SeqCst);
-    eprintln!("[IPC] restart_ipc_server: RUNNING=true, spawning io_loop");
+    ipc_debug!("[IPC] restart_ipc_server: RUNNING=true, spawning io_loop");
 
     let handle = thread::Builder::new()
         .name("ipc-server".into())
         .spawn(move || io_loop(name, sink, new_gen))
         .map_err(|e| {
             RUNNING.store(false, Ordering::SeqCst);
-            eprintln!("[IPC] restart_ipc_server: spawn failed: {e}");
+            ipc_debug!("[IPC] restart_ipc_server: spawn failed: {e}");
             format!("Failed to spawn thread: {e}")
         })?;
 
     if let Ok(mut guard) = STATE.lock() {
         guard.handle = Some(handle);
     }
-    eprintln!("[IPC] restart_ipc_server: done, thread spawned");
+    ipc_debug!("[IPC] restart_ipc_server: done, thread spawned");
 
     Ok(())
 }
@@ -109,9 +116,9 @@ pub fn restart_ipc_server(
 fn shutdown_old_fd() {
     if let Ok(mut guard) = SHUTDOWN_FD.lock() {
         if let Some(fd) = guard.take() {
-            eprintln!("[IPC] shutdown_old_fd: shutting down fd={fd}");
+            ipc_debug!("[IPC] shutdown_old_fd: shutting down fd={fd}");
             if unsafe { libc::shutdown(fd, libc::SHUT_RDWR) } != 0 {
-                eprintln!(
+                ipc_debug!(
                     "[IPC] shutdown_old_fd: shutdown failed: {}",
                     io::Error::last_os_error()
                 );
@@ -125,7 +132,7 @@ fn shutdown_old_fd() {}
 
 #[frb]
 pub fn stop_ipc_server() -> Result<(), String> {
-    eprintln!(
+    ipc_debug!(
         "[IPC] stop_ipc_server: RUNNING={}",
         RUNNING.load(Ordering::SeqCst)
     );
@@ -140,9 +147,9 @@ pub fn stop_ipc_server() -> Result<(), String> {
     if let Ok(mut guard) = STATE.lock() {
         guard.tx = None;
         if let Some(handle) = guard.handle.take() {
-            eprintln!("[IPC] stop_ipc_server: joining old thread...");
+            ipc_debug!("[IPC] stop_ipc_server: joining old thread...");
             let _ = handle.join();
-            eprintln!("[IPC] stop_ipc_server: old thread joined");
+            ipc_debug!("[IPC] stop_ipc_server: old thread joined");
         }
     }
     Ok(())
@@ -165,7 +172,7 @@ pub fn send_ipc_message(data: Vec<u8>) -> Result<(), String> {
     }
     if let Ok(mut guard) = LAST_ERROR.lock() {
         if let Some(err) = guard.take() {
-            eprintln!("[IPC] send_ipc_message: returning cached error: {err}");
+            ipc_debug!("[IPC] send_ipc_message: returning cached error: {err}");
             return Err(err);
         }
     }
@@ -221,12 +228,12 @@ fn clear_shutdown_fd() {
 }
 
 fn io_loop(name: String, sink: StreamSink<Vec<u8>, SseCodec>, gen: u64) {
-    eprintln!("[IPC] io_loop[{gen}]: started");
+    ipc_debug!("[IPC] io_loop[{gen}]: started");
 
     let fs_name = match name.clone().to_fs_name::<GenericFilePath>() {
         Ok(n) => n,
         Err(e) => {
-            eprintln!("[IPC] io_loop[{gen}]: name error: {e}");
+            ipc_debug!("[IPC] io_loop[{gen}]: name error: {e}");
             let _ = sink.add(make_frame(TYPE_ERROR, format!("name error: {e}").as_bytes()));
             if is_current_gen(gen) {
                 RUNNING.store(false, Ordering::SeqCst);
@@ -238,7 +245,7 @@ fn io_loop(name: String, sink: StreamSink<Vec<u8>, SseCodec>, gen: u64) {
     let listener = match ListenerOptions::new().name(fs_name).create_sync() {
         Ok(l) => l,
         Err(e) => {
-            eprintln!("[IPC] io_loop[{gen}]: bind error: {e}");
+            ipc_debug!("[IPC] io_loop[{gen}]: bind error: {e}");
             let _ = sink.add(make_frame(TYPE_ERROR, format!("bind error: {e}").as_bytes()));
             if is_current_gen(gen) {
                 RUNNING.store(false, Ordering::SeqCst);
@@ -248,7 +255,7 @@ fn io_loop(name: String, sink: StreamSink<Vec<u8>, SseCodec>, gen: u64) {
     };
 
     if let Err(e) = listener.set_nonblocking(ListenerNonblockingMode::Accept) {
-        eprintln!("[IPC] io_loop[{gen}]: set_nonblocking error: {e}");
+        ipc_debug!("[IPC] io_loop[{gen}]: set_nonblocking error: {e}");
         let _ = sink.add(make_frame(
             TYPE_ERROR,
             format!("set_nonblocking error: {e}").as_bytes(),
@@ -259,13 +266,13 @@ fn io_loop(name: String, sink: StreamSink<Vec<u8>, SseCodec>, gen: u64) {
         return;
     }
 
-    eprintln!("[IPC] io_loop[{gen}]: listener bound, sending TYPE_READY");
+    ipc_debug!("[IPC] io_loop[{gen}]: listener bound, sending TYPE_READY");
     let _ = sink.add(make_frame(TYPE_READY, &[]));
 
     while RUNNING.load(Ordering::SeqCst) {
         let stream = match listener.accept() {
             Ok(s) => {
-                eprintln!("[IPC] io_loop[{gen}]: client accepted");
+                ipc_debug!("[IPC] io_loop[{gen}]: client accepted");
                 s
             }
             Err(e) if e.kind() == io::ErrorKind::WouldBlock => {
@@ -273,7 +280,7 @@ fn io_loop(name: String, sink: StreamSink<Vec<u8>, SseCodec>, gen: u64) {
                 continue;
             }
             Err(e) => {
-                eprintln!("[IPC] io_loop[{gen}]: accept error: {e}");
+                ipc_debug!("[IPC] io_loop[{gen}]: accept error: {e}");
                 if RUNNING.load(Ordering::SeqCst) {
                     let _ = sink.add(
                         make_frame(TYPE_ERROR, format!("accept error: {e}").as_bytes()),
@@ -284,7 +291,7 @@ fn io_loop(name: String, sink: StreamSink<Vec<u8>, SseCodec>, gen: u64) {
         };
 
         if let Err(e) = stream.set_nonblocking(false) {
-            eprintln!("[IPC] io_loop[{gen}]: set_nonblocking(false) error: {e}");
+            ipc_debug!("[IPC] io_loop[{gen}]: set_nonblocking(false) error: {e}");
             let _ = sink.add(
                 make_frame(TYPE_ERROR, format!("stream nonblocking error: {e}").as_bytes()),
             );
@@ -298,10 +305,10 @@ fn io_loop(name: String, sink: StreamSink<Vec<u8>, SseCodec>, gen: u64) {
             guard.tx = Some(tx);
         }
 
-        eprintln!("[IPC] io_loop[{gen}]: client connected, sending TYPE_CONNECTED");
+        ipc_debug!("[IPC] io_loop[{gen}]: client connected, sending TYPE_CONNECTED");
         CONNECTED.store(true, Ordering::SeqCst);
         if sink.add(make_frame(TYPE_CONNECTED, &[])).is_err() {
-            eprintln!("[IPC] io_loop[{gen}]: sink closed on TYPE_CONNECTED");
+            ipc_debug!("[IPC] io_loop[{gen}]: sink closed on TYPE_CONNECTED");
             CONNECTED.store(false, Ordering::SeqCst);
             break;
         }
@@ -333,12 +340,12 @@ fn io_loop(name: String, sink: StreamSink<Vec<u8>, SseCodec>, gen: u64) {
             match read_frame(&mut receiver) {
                 Ok(data) => {
                     if sink.add(make_frame(TYPE_DATA, &data)).is_err() {
-                        eprintln!("[IPC] io_loop[{gen}]: sink closed on TYPE_DATA");
+                        ipc_debug!("[IPC] io_loop[{gen}]: sink closed on TYPE_DATA");
                         break;
                     }
                 }
                 Err(e) => {
-                    eprintln!("[IPC] io_loop[{gen}]: read error: {e}");
+                    ipc_debug!("[IPC] io_loop[{gen}]: read error: {e}");
                     let _ = sink.add(
                         make_frame(TYPE_ERROR, format!("read error: {e}").as_bytes()),
                     );
@@ -359,7 +366,7 @@ fn io_loop(name: String, sink: StreamSink<Vec<u8>, SseCodec>, gen: u64) {
         writer.join().ok();
 
         if let Ok(msg) = err_rx.try_recv() {
-            eprintln!("[IPC] io_loop[{gen}]: writer error: {msg}");
+            ipc_debug!("[IPC] io_loop[{gen}]: writer error: {msg}");
             if is_current_gen(gen) {
                 if let Ok(mut guard) = LAST_ERROR.lock() {
                     *guard = Some(msg.clone());
@@ -368,22 +375,22 @@ fn io_loop(name: String, sink: StreamSink<Vec<u8>, SseCodec>, gen: u64) {
             let _ = sink.add(make_frame(TYPE_ERROR, msg.as_bytes()));
         }
 
-        eprintln!("[IPC] io_loop[{gen}]: disconnected, sending TYPE_DISCONNECTED");
+        ipc_debug!("[IPC] io_loop[{gen}]: disconnected, sending TYPE_DISCONNECTED");
         if is_current_gen(gen) {
             CONNECTED.store(false, Ordering::SeqCst);
         }
         if sink.add(make_frame(TYPE_DISCONNECTED, &[])).is_err() {
-            eprintln!("[IPC] io_loop[{gen}]: sink closed on TYPE_DISCONNECTED");
+            ipc_debug!("[IPC] io_loop[{gen}]: sink closed on TYPE_DISCONNECTED");
             break;
         }
     }
 
-    eprintln!(
+    ipc_debug!(
         "[IPC] io_loop[{gen}]: exiting (RUNNING={})",
         RUNNING.load(Ordering::SeqCst)
     );
     if is_current_gen(gen) {
-        eprintln!("[IPC] io_loop[{gen}]: is current gen, cleaning up");
+        ipc_debug!("[IPC] io_loop[{gen}]: is current gen, cleaning up");
         RUNNING.store(false, Ordering::SeqCst);
         if let Ok(mut guard) = STATE.lock() {
             guard.tx = None;
@@ -391,7 +398,7 @@ fn io_loop(name: String, sink: StreamSink<Vec<u8>, SseCodec>, gen: u64) {
         }
         cleanup_socket(&name);
     } else {
-        eprintln!(
+        ipc_debug!(
             "[IPC] io_loop[{gen}]: stale gen (current={}), skipping cleanup",
             GENERATION.load(Ordering::SeqCst)
         );
