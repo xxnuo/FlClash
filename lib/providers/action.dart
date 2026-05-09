@@ -531,8 +531,10 @@ class CoreAction extends _$CoreAction {
   }
 
   Future<void> restartCore([bool start = false]) async {
+    final isDisconnected =
+        ref.read(coreStatusProvider) == CoreStatus.disconnected;
     ref.read(coreStatusProvider.notifier).value = CoreStatus.disconnected;
-    await coreController.shutdown(true);
+    await coreController.shutdown(!isDisconnected);
     await connectCore();
     await initCore();
     if (start || ref.read(isStartProvider)) {
