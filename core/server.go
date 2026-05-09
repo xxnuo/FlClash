@@ -35,14 +35,8 @@ func writeFrame(w io.Writer, data []byte) error {
 	frame := make([]byte, 4+len(data))
 	binary.LittleEndian.PutUint32(frame, uint32(len(data)))
 	copy(frame[4:], data)
-	if _, err := w.Write(frame); err != nil {
-		return err
-	}
-	// Sync() is FlushFileBuffers on Windows named pipe, no-op on Unix socket
-	if s, ok := w.(interface{ Sync() error }); ok {
-		return s.Sync()
-	}
-	return nil
+	_, err := w.Write(frame)
+	return err
 }
 
 func readFrame(r io.Reader) ([]byte, error) {
