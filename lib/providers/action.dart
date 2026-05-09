@@ -372,13 +372,13 @@ class SetupAction extends _$SetupAction {
     VoidCallback? preloadInvoke,
     FutureOr Function()? onUpdated,
   }) async {
-    commonPrint.log('setup ===>');
     var profile = ref.read(currentProfileProvider);
     final nextProfile = await profile?.checkAndUpdateAndCopy();
     if (nextProfile != null) {
       profile = nextProfile;
       ref.read(profilesProvider.notifier).put(nextProfile);
     }
+    commonPrint.log('setup ===> ${profile?.id}');
     final patchConfig = ref.read(patchClashConfigProvider);
     final res = await _requestAdmin(patchConfig.tun.enable);
     if (res.isError) return;

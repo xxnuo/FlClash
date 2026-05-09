@@ -32,7 +32,9 @@ class _CoreContainerState extends ConsumerState<CoreManager>
     coreEventManager.addListener(this);
     ref.listenManual(currentProfileIdProvider, (prev, next) {
       if (prev != next) {
-        ref.read(setupActionProvider.notifier).fullSetup();
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          ref.read(setupActionProvider.notifier).fullSetup();
+        });
       }
     });
     ref.listenManual(updateParamsProvider, (prev, next) {

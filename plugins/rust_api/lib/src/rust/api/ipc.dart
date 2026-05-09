@@ -6,19 +6,17 @@
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `cleanup_socket`, `io_loop`, `make_frame`, `read_frame`, `shutdown_server`, `write_frame`
+// These functions are ignored because they are not marked as `pub`: `cleanup_socket`, `io_loop`, `is_current_gen`, `make_frame`, `read_frame`, `write_frame`
+// These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `ServerState`
 
 Stream<Uint8List> restartIpcServer({required String name}) =>
     RustLib.instance.api.crateApiIpcRestartIpcServer(name: name);
 
-/// Stop the running IPC server and free all resources.
 Future<void> stopIpcServer() => RustLib.instance.api.crateApiIpcStopIpcServer();
 
-/// Returns whether the IPC server is currently listening.
 Future<bool> ipcServerStatus() =>
     RustLib.instance.api.crateApiIpcIpcServerStatus();
 
-/// Returns whether a client (Go core) is currently connected.
 Future<bool> isIpcConnected() =>
     RustLib.instance.api.crateApiIpcIsIpcConnected();
 
