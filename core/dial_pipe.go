@@ -20,7 +20,7 @@ func dial(path string) (io.ReadWriteCloser, error) {
 		windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE,
 		nil,
 		windows.OPEN_EXISTING,
-		0,
+		windows.FILE_FLAG_OVERLAPPED,
 		0,
 	)
 	if err != nil {
