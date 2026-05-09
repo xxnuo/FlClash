@@ -3,6 +3,7 @@ use flutter_rust_bridge::for_generated::SseCodec;
 use flutter_rust_bridge::frb;
 use interprocess::local_socket::prelude::*;
 use interprocess::local_socket::{GenericFilePath, ListenerNonblockingMode, ListenerOptions};
+use interprocess::TryClone;
 use std::io::{self, Read, Write};
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -186,9 +187,6 @@ fn write_frame(mut writer: impl Write, data: &[u8]) -> io::Result<()> {
     let len = data.len() as u32;
     writer.write_all(&len.to_le_bytes())?;
     writer.write_all(data)?;
-    // No flush: matching Unix domain socket behavior (fire-and-forget).
-    // FlushFileBuffers on the same handle interferes with the reader
-    // thread's ReadFileEx APC delivery, causing 180s stalls.
     Ok(())
 }
 
@@ -322,14 +320,30 @@ fn io_loop(name: String, sink: StreamSink<Vec<u8>, SseCodec>, gen: u64) {
             break;
         }
 
-        let (recv_half, send_half) = stream.split();
+        // Clone stream to give reader and writer independent handles.
+        // On Windows this prevents I/O serialization deadlock (shared
+        // handle serializes ReadFileEx/WriteFileEx); on Unix it's a
+        // harmless dup().
+        let write_stream = match stream.try_clone() {
+            Ok(s) => s,
+            Err(e) => {
+                ipc_debug!("[IPC] io_loop[{gen}]: try_clone error: {e}");
+                let _ = sink.add(make_frame(
+                    TYPE_ERROR,
+                    format!("try_clone error: {e}").as_bytes(),
+                ));
+                continue;
+            }
+        };
+
+        let (recv_half, _) = stream.split();
         let running = Arc::new(AtomicBool::new(true));
         let wr = Arc::clone(&running);
 
         let (err_tx, err_rx) = mpsc::channel::<String>();
 
         let writer = thread::spawn(move || {
-            let mut sender = send_half;
+            let (_, mut sender) = write_stream.split();
             while wr.load(Ordering::SeqCst) {
                 match rx.recv() {
                     Ok(data) => {
