@@ -11,19 +11,25 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::Duration;
 
+#[cfg(unix)]
+use std::os::unix::io::RawFd;
+
 static RUNNING: AtomicBool = AtomicBool::new(false);
 static CONNECTED: AtomicBool = AtomicBool::new(false);
 static LAST_ERROR: Mutex<Option<String>> = Mutex::new(None);
 static GENERATION: AtomicU64 = AtomicU64::new(0);
 #[cfg(unix)]
-static SHUTDOWN_FD: Mutex<Option<std::os::unix::io::RawFd>> = Mutex::new(None);
+static SHUTDOWN_FD: Mutex<Option<RawFd>> = Mutex::new(None);
 
 struct ServerState {
     tx: Option<Sender<Vec<u8>>>,
     handle: Option<thread::JoinHandle<()>>,
 }
 
-static STATE: Mutex<ServerState> = Mutex::new(ServerState { tx: None, handle: None });
+static STATE: Mutex<ServerState> = Mutex::new(ServerState {
+    tx: None,
+    handle: None,
+});
 
 const TYPE_READY: u8 = 0x00;
 const TYPE_CONNECTED: u8 = 0x01;
@@ -99,23 +105,30 @@ pub fn restart_ipc_server(
     Ok(())
 }
 
+#[cfg(unix)]
 fn shutdown_old_fd() {
-    #[cfg(unix)]
-    {
-        if let Ok(mut guard) = SHUTDOWN_FD.lock() {
-            if let Some(fd) = guard.take() {
-                eprintln!("[IPC] shutdown_old_fd: shutting down fd={fd}");
-                if unsafe { libc::shutdown(fd, libc::SHUT_RDWR) } != 0 {
-                    eprintln!("[IPC] shutdown_old_fd: shutdown failed: {}", io::Error::last_os_error());
-                }
+    if let Ok(mut guard) = SHUTDOWN_FD.lock() {
+        if let Some(fd) = guard.take() {
+            eprintln!("[IPC] shutdown_old_fd: shutting down fd={fd}");
+            if unsafe { libc::shutdown(fd, libc::SHUT_RDWR) } != 0 {
+                eprintln!(
+                    "[IPC] shutdown_old_fd: shutdown failed: {}",
+                    io::Error::last_os_error()
+                );
             }
         }
     }
 }
 
+#[cfg(not(unix))]
+fn shutdown_old_fd() {}
+
 #[frb]
 pub fn stop_ipc_server() -> Result<(), String> {
-    eprintln!("[IPC] stop_ipc_server: RUNNING={}", RUNNING.load(Ordering::SeqCst));
+    eprintln!(
+        "[IPC] stop_ipc_server: RUNNING={}",
+        RUNNING.load(Ordering::SeqCst)
+    );
     if !RUNNING.load(Ordering::SeqCst) {
         return Err("IPC server is not running".into());
     }
@@ -156,9 +169,7 @@ pub fn send_ipc_message(data: Vec<u8>) -> Result<(), String> {
             return Err(err);
         }
     }
-    let guard = STATE
-        .lock()
-        .map_err(|e| format!("Lock poisoned: {e}"))?;
+    let guard = STATE.lock().map_err(|e| format!("Lock poisoned: {e}"))?;
     let tx = guard.tx.as_ref().ok_or("IPC server is not running")?;
     tx.send(data)
         .map_err(|e| format!("Failed to send: {e}"))
@@ -338,10 +349,8 @@ fn io_loop(name: String, sink: StreamSink<Vec<u8>, SseCodec>, gen: u64) {
 
         running.store(false, Ordering::SeqCst);
 
-        // Clear shutdown fd regardless of generation.
         clear_shutdown_fd();
 
-        // Only current generation may touch global connection state.
         if is_current_gen(gen) {
             if let Ok(mut guard) = STATE.lock() {
                 guard.tx = None;
@@ -369,7 +378,10 @@ fn io_loop(name: String, sink: StreamSink<Vec<u8>, SseCodec>, gen: u64) {
         }
     }
 
-    eprintln!("[IPC] io_loop[{gen}]: exiting (RUNNING={})", RUNNING.load(Ordering::SeqCst));
+    eprintln!(
+        "[IPC] io_loop[{gen}]: exiting (RUNNING={})",
+        RUNNING.load(Ordering::SeqCst)
+    );
     if is_current_gen(gen) {
         eprintln!("[IPC] io_loop[{gen}]: is current gen, cleaning up");
         RUNNING.store(false, Ordering::SeqCst);
@@ -379,6 +391,9 @@ fn io_loop(name: String, sink: StreamSink<Vec<u8>, SseCodec>, gen: u64) {
         }
         cleanup_socket(&name);
     } else {
-        eprintln!("[IPC] io_loop[{gen}]: stale gen (current={}), skipping cleanup", GENERATION.load(Ordering::SeqCst));
+        eprintln!(
+            "[IPC] io_loop[{gen}]: stale gen (current={}), skipping cleanup",
+            GENERATION.load(Ordering::SeqCst)
+        );
     }
 }
