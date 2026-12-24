@@ -350,6 +350,7 @@ ConfigPatch configPatchOf(
   required List<String> authentication,
   required String hostCredential,
   required models.CoreOptions options,
+  LazyCatPatchArg? lazycat,
 }) {
   T? picked<T>(GeneralOverrideKey key, T value) =>
       config.generalOverrideKeys.contains(key) ? value : null;
@@ -380,6 +381,7 @@ ConfigPatch configPatchOf(
     geoUpdateInterval: config.geoUpdateInterval,
     geoxUrl: config.geoXUrl.raw,
     options: coreOptionsArgOf(options),
+    lazycat: lazycat,
   );
 }
 

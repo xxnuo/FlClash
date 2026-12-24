@@ -6,6 +6,8 @@ import 'package:fl_clash/enum/enum.dart';
 
 import 'dto.dart';
 
+export 'package:fl_clash/common/recipe.dart' show LazyCatPatchArg;
+
 sealed class ApplyProfile {
   const ApplyProfile();
 
@@ -123,6 +125,7 @@ final class ConfigPatch {
   final int? geoUpdateInterval;
   final Map<String, String>? geoxUrl;
   final CoreOptionsArg? options;
+  final LazyCatPatchArg? lazycat;
 
   const ConfigPatch({
     this.tun,
@@ -140,6 +143,7 @@ final class ConfigPatch {
     this.geoUpdateInterval,
     this.geoxUrl,
     this.options,
+    this.lazycat,
   });
 
   JsonMap toJson() => {
@@ -158,6 +162,7 @@ final class ConfigPatch {
     'geoUpdateInterval': ?geoUpdateInterval,
     if (geoxUrl != null && geoxUrl!.isNotEmpty) 'geoxUrl': geoxUrl,
     'options': ?options?.toJson(),
+    'lazycat': ?lazycat?.toJson(),
   };
 
   @override

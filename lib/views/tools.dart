@@ -14,6 +14,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'config/dns.dart';
+import 'config/lazycat.dart';
 import 'config/mitm.dart';
 import 'config/network.dart';
 import 'config/tailscale.dart';
@@ -71,6 +72,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
         const _DnsItem(),
         if (system.isAndroid) const _AccessItem(),
         const TailscaleEntry(),
+        const LazyCatEntry(),
       ],
     );
   }

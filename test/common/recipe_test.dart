@@ -666,7 +666,7 @@ void main() {
           refusedWith('mesh.tailscale dialer-proxy [Exit] not found'),
         );
         expect(
-          jsonEncode(recipePatchOf(inputs).last),
+          jsonEncode(recipePatchOf(inputs)),
           contains('"dialer-proxy":"Exit"'),
         );
       },

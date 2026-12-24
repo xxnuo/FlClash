@@ -5418,4 +5418,128 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mitmTrustNotGenerated => 'Not generated';
+
+  @override
+  String get lazyCat => 'LazyCat';
+
+  @override
+  String get lazyCatSettings => 'LazyCat settings';
+
+  @override
+  String get enableLazyCat => 'Enable LazyCat';
+
+  @override
+  String get lazyCatTunOffNote =>
+      'TUN/VPN is off. Only traffic through FlClash’s proxy ports can reach LazyCat.';
+
+  @override
+  String get lazyCatUnavailable => 'LazyCat is not available in this build.';
+
+  @override
+  String get lazyCatStatusStopped => 'Stopped';
+
+  @override
+  String get lazyCatStatusStarting => 'Starting';
+
+  @override
+  String get lazyCatStatusRunning => 'Running';
+
+  @override
+  String get lazyCatStatusReconnecting => 'Reconnecting';
+
+  @override
+  String get lazyCatStatusError => 'Error';
+
+  @override
+  String get lazyCatProxyAddress => 'Proxy address';
+
+  @override
+  String get lazyCatPeerId => 'Peer ID';
+
+  @override
+  String get lazyCatAddBox => 'Add box';
+
+  @override
+  String get lazyCatLogin => 'Sign in to box';
+
+  @override
+  String get lazyCatBoxNameOrId => 'Box name or ID';
+
+  @override
+  String get lazyCatUsername => 'Username';
+
+  @override
+  String get lazyCatPassword => 'Password';
+
+  @override
+  String get lazyCatTfaTitle => 'Two-factor authentication';
+
+  @override
+  String get lazyCatTfaCode => 'Verification code';
+
+  @override
+  String get lazyCatTfaHint =>
+      'Enter the two-factor verification code to complete sign-in.';
+
+  @override
+  String get lazyCatLoginFailed => 'Sign-in failed';
+
+  @override
+  String get lazyCatBoxes => 'Configured boxes';
+
+  @override
+  String get lazyCatNoBoxes => 'No boxes configured';
+
+  @override
+  String get lazyCatDefaultBox => 'Default';
+
+  @override
+  String get lazyCatSetDefault => 'Set as default';
+
+  @override
+  String get lazyCatEnableBox => 'Enable box';
+
+  @override
+  String get lazyCatDisableBox => 'Disable box';
+
+  @override
+  String get lazyCatLogout => 'Sign out';
+
+  @override
+  String lazyCatLogoutConfirm(Object name) {
+    return 'Sign out of $name?';
+  }
+
+  @override
+  String get lazyCatDeleteBox => 'Delete box';
+
+  @override
+  String lazyCatDeleteConfirm(Object name) {
+    return 'Delete saved configuration for $name?';
+  }
+
+  @override
+  String get lazyCatBoxOnline => 'Online';
+
+  @override
+  String get lazyCatBoxConnecting => 'Connecting';
+
+  @override
+  String get lazyCatBoxDisabled => 'Disabled';
+
+  @override
+  String get lazyCatBoxFailed => 'Failed';
+
+  @override
+  String get lazyCatDomains => 'Intercepted domains';
+
+  @override
+  String get lazyCatCustomDomains => 'Custom domains';
+
+  @override
+  String get lazyCatCustomDomainsHint =>
+      'One per line or comma-separated (e.g. corp.local, *.corp.local)';
+
+  @override
+  String get lazyCatRefresh => 'Refresh boxes';
 }

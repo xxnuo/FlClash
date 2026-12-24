@@ -26,6 +26,7 @@ const _sections = {
   'ntp',
   'geox-url',
   'profile',
+  'lazycat',
 };
 
 /// Keys FlClash writes whatever the user sets.
@@ -139,10 +140,20 @@ const _overrides = ProfileOverrides(
 /// The profile every recipe golden patches, relative to the golden.
 const _source = 'source/profile.yaml';
 
+LazyCatPatchArg _lazycat(String os) => LazyCatPatchArg(
+  enable: true,
+  proxyAddr: '127.0.0.1:18080',
+  username: 'u',
+  password: 'p',
+  domains: const ['heiyu.space', '*.heiyu.space'],
+  bypassExecutable: os == 'android' ? '' : '/usr/bin/lzc-sidecar',
+);
+
 PatchInputs _inputs(String os) => PatchInputs(
   patchConfig: _patch,
   overrides: _overrides,
   tailscale: const Tailscale(enable: true, hostname: 'device'),
+  lazycat: _lazycat(os),
   bypassPrivateRoute: true,
   appendSystemDns: true,
   os: os,
@@ -232,6 +243,7 @@ String _setting(String path) {
     'sniffer' when picks(SnifferOverrideKey.values) => 'sniffer override',
     'ntp' => 'NTP override',
     'geox-url' => 'general',
+    'lazycat' => 'LazyCat',
     _ => 'fixed',
   };
 }
@@ -304,6 +316,7 @@ void main() {
         delayTestTimeout: 3000,
         mitmCapture: true,
       ),
+      lazycat: _lazycat('linux'),
     );
     _expectFile(
       '$_fixtures/patch.json',

@@ -9500,6 +9500,240 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not generated'**
   String get mitmTrustNotGenerated;
+
+  /// No description provided for @lazyCat.
+  ///
+  /// In en, this message translates to:
+  /// **'LazyCat'**
+  String get lazyCat;
+
+  /// No description provided for @lazyCatSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'LazyCat settings'**
+  String get lazyCatSettings;
+
+  /// No description provided for @enableLazyCat.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable LazyCat'**
+  String get enableLazyCat;
+
+  /// No description provided for @lazyCatTunOffNote.
+  ///
+  /// In en, this message translates to:
+  /// **'TUN/VPN is off. Only traffic through FlClash’s proxy ports can reach LazyCat.'**
+  String get lazyCatTunOffNote;
+
+  /// No description provided for @lazyCatUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'LazyCat is not available in this build.'**
+  String get lazyCatUnavailable;
+
+  /// No description provided for @lazyCatStatusStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped'**
+  String get lazyCatStatusStopped;
+
+  /// No description provided for @lazyCatStatusStarting.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting'**
+  String get lazyCatStatusStarting;
+
+  /// No description provided for @lazyCatStatusRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Running'**
+  String get lazyCatStatusRunning;
+
+  /// No description provided for @lazyCatStatusReconnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnecting'**
+  String get lazyCatStatusReconnecting;
+
+  /// No description provided for @lazyCatStatusError.
+  ///
+  /// In en, this message translates to:
+  /// **'Error'**
+  String get lazyCatStatusError;
+
+  /// No description provided for @lazyCatProxyAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Proxy address'**
+  String get lazyCatProxyAddress;
+
+  /// No description provided for @lazyCatPeerId.
+  ///
+  /// In en, this message translates to:
+  /// **'Peer ID'**
+  String get lazyCatPeerId;
+
+  /// No description provided for @lazyCatAddBox.
+  ///
+  /// In en, this message translates to:
+  /// **'Add box'**
+  String get lazyCatAddBox;
+
+  /// No description provided for @lazyCatLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to box'**
+  String get lazyCatLogin;
+
+  /// No description provided for @lazyCatBoxNameOrId.
+  ///
+  /// In en, this message translates to:
+  /// **'Box name or ID'**
+  String get lazyCatBoxNameOrId;
+
+  /// No description provided for @lazyCatUsername.
+  ///
+  /// In en, this message translates to:
+  /// **'Username'**
+  String get lazyCatUsername;
+
+  /// No description provided for @lazyCatPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get lazyCatPassword;
+
+  /// No description provided for @lazyCatTfaTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Two-factor authentication'**
+  String get lazyCatTfaTitle;
+
+  /// No description provided for @lazyCatTfaCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Verification code'**
+  String get lazyCatTfaCode;
+
+  /// No description provided for @lazyCatTfaHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the two-factor verification code to complete sign-in.'**
+  String get lazyCatTfaHint;
+
+  /// No description provided for @lazyCatLoginFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in failed'**
+  String get lazyCatLoginFailed;
+
+  /// No description provided for @lazyCatBoxes.
+  ///
+  /// In en, this message translates to:
+  /// **'Configured boxes'**
+  String get lazyCatBoxes;
+
+  /// No description provided for @lazyCatNoBoxes.
+  ///
+  /// In en, this message translates to:
+  /// **'No boxes configured'**
+  String get lazyCatNoBoxes;
+
+  /// No description provided for @lazyCatDefaultBox.
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get lazyCatDefaultBox;
+
+  /// No description provided for @lazyCatSetDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Set as default'**
+  String get lazyCatSetDefault;
+
+  /// No description provided for @lazyCatEnableBox.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable box'**
+  String get lazyCatEnableBox;
+
+  /// No description provided for @lazyCatDisableBox.
+  ///
+  /// In en, this message translates to:
+  /// **'Disable box'**
+  String get lazyCatDisableBox;
+
+  /// No description provided for @lazyCatLogout.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get lazyCatLogout;
+
+  /// No description provided for @lazyCatLogoutConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out of {name}?'**
+  String lazyCatLogoutConfirm(Object name);
+
+  /// No description provided for @lazyCatDeleteBox.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete box'**
+  String get lazyCatDeleteBox;
+
+  /// No description provided for @lazyCatDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete saved configuration for {name}?'**
+  String lazyCatDeleteConfirm(Object name);
+
+  /// No description provided for @lazyCatBoxOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'Online'**
+  String get lazyCatBoxOnline;
+
+  /// No description provided for @lazyCatBoxConnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting'**
+  String get lazyCatBoxConnecting;
+
+  /// No description provided for @lazyCatBoxDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Disabled'**
+  String get lazyCatBoxDisabled;
+
+  /// No description provided for @lazyCatBoxFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get lazyCatBoxFailed;
+
+  /// No description provided for @lazyCatDomains.
+  ///
+  /// In en, this message translates to:
+  /// **'Intercepted domains'**
+  String get lazyCatDomains;
+
+  /// No description provided for @lazyCatCustomDomains.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom domains'**
+  String get lazyCatCustomDomains;
+
+  /// No description provided for @lazyCatCustomDomainsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'One per line or comma-separated (e.g. corp.local, *.corp.local)'**
+  String get lazyCatCustomDomainsHint;
+
+  /// No description provided for @lazyCatRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh boxes'**
+  String get lazyCatRefresh;
 }
 
 class _AppLocalizationsDelegate

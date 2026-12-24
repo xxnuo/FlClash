@@ -44,6 +44,7 @@ const concordKeyTiers = <String, Map<String, ConcordTier>>{
     'sub-rules': ConcordTier.t1,
     'ntp': ConcordTier.t1,
     'mesh': ConcordTier.t1,
+    'lazycat': ConcordTier.t1,
     'tls': ConcordTier.t1,
     'experimental': ConcordTier.t1,
     'external-controller': ConcordTier.t1,
@@ -208,6 +209,14 @@ const concordKeyTiers = <String, Map<String, ConcordTier>>{
     'interface-name': ConcordTier.t1,
     'routing-mark': ConcordTier.t1,
     'inbound': ConcordTier.t1,
+  },
+  'lazycat': {
+    'enable': ConcordTier.t1,
+    'proxy-addr': ConcordTier.t1,
+    'username': ConcordTier.t1,
+    'password': ConcordTier.t1,
+    'domains': ConcordTier.t1,
+    'bypass-executable': ConcordTier.t1,
   },
   'geox-url': {
     'mmdb': ConcordTier.t0,

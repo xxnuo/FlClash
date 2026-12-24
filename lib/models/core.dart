@@ -324,6 +324,7 @@ abstract class VpnOptions with _$VpnOptions {
     @JsonKey(name: 'routes') @Default([]) List<String> routeAddress,
     @Default(0) int mtu,
     @Default('') String congestionController,
+    @Default(false) bool lazycatBypassSelf,
   }) = _VpnOptions;
 
   factory VpnOptions.fromJson(Map<String, Object?> json) =>

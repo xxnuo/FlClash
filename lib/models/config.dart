@@ -109,6 +109,7 @@ const defaultFilters = [
 const defaultAppSettingProps = AppSettingProps();
 const defaultVpnProps = VpnProps();
 const defaultTailscale = Tailscale();
+const defaultLazyCat = LazyCat();
 const defaultAuthenticationProps = AuthenticationProps();
 const defaultNetworkProps = NetworkProps();
 const defaultProxiesStyleProps = ProxiesStyleProps();
@@ -700,6 +701,17 @@ String _dnsLabel(String name) => String.fromCharCodes(name.codeUnits.take(63))
     .toLowerCase();
 
 @freezed
+abstract class LazyCat with _$LazyCat {
+  const factory LazyCat({
+    @Default(false) bool enable,
+    @Default([]) List<String> customDomains,
+  }) = _LazyCat;
+
+  factory LazyCat.fromJson(Map<String, Object?> json) =>
+      _$LazyCatFromJson(json);
+}
+
+@freezed
 abstract class Config with _$Config {
   const factory Config({
     int? currentProfileId,
@@ -719,6 +731,7 @@ abstract class Config with _$Config {
     @Default(defaultClashConfig) PatchClashConfig patchClashConfig,
     @Default([]) List<String> excludeSSIDs,
     @Default(defaultTailscale) Tailscale tailscale,
+    @Default(defaultLazyCat) LazyCat lazyCat,
   }) = _Config;
 
   factory Config.fromJson(Map<String, Object?> json) =>

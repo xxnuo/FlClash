@@ -208,6 +208,42 @@ const Map<String, Object?> defaultDnsSection = {
 };
 
 @immutable
+final class LazyCatPatchArg {
+  final bool? enable;
+  final String? proxyAddr;
+  final String? username;
+  final String? password;
+  final List<String>? domains;
+  final String? bypassExecutable;
+
+  const LazyCatPatchArg({
+    this.enable,
+    this.proxyAddr,
+    this.username,
+    this.password,
+    this.domains,
+    this.bypassExecutable,
+  });
+
+  Map<String, Object?> toJson() => {
+    'enable': ?enable,
+    'proxy-addr': ?proxyAddr,
+    'username': ?username,
+    'password': ?password,
+    'domains': ?domains,
+    'bypass-executable': ?bypassExecutable,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is LazyCatPatchArg &&
+      const DeepCollectionEquality().equals(toJson(), other.toJson());
+
+  @override
+  int get hashCode => const DeepCollectionEquality().hash(toJson());
+}
+
+@immutable
 final class PatchInputs {
   const PatchInputs({
     required this.patchConfig,
@@ -221,6 +257,7 @@ final class PatchInputs {
     this.exitTargets = const {},
     this.mitmModules = const [],
     this.tailscale = defaultTailscale,
+    this.lazycat,
   });
 
   final PatchClashConfig patchConfig;
@@ -236,6 +273,7 @@ final class PatchInputs {
   final Map<String, String> exitTargets;
   final List<MitmModuleSource> mitmModules;
   final Tailscale tailscale;
+  final LazyCatPatchArg? lazycat;
 }
 
 List<PatchEntry> recipePatchOf(PatchInputs data) {
@@ -261,6 +299,7 @@ List<PatchEntry> recipePatchOf(PatchInputs data) {
     ..._dnsAndNtpEntries(data),
     ..._ruleEntries(data),
     ..._meshEntries(data),
+    ..._lazycatEntries(data),
   ];
 }
 
@@ -514,5 +553,17 @@ Iterable<PatchEntry> _meshEntries(PatchInputs data) {
         'tailscale': {...tailscale.coreJson(), 'dialer-proxy': ?dialer},
       },
     ),
+  ];
+}
+
+Iterable<PatchEntry> _lazycatEntries(PatchInputs data) {
+  final lazycat = data.lazycat;
+  if (lazycat == null || lazycat.enable != true) {
+    return const [
+      PatchEntry.delete(['lazycat']),
+    ];
+  }
+  return [
+    PatchEntry.replace(['lazycat'], lazycat.toJson()),
   ];
 }

@@ -55,6 +55,12 @@ reports through `concord -t`, not this table.
 | `ipv6` | general | android, macos, windows, linux | T0 | `true` |
 | `keep-alive-idle` | general | android, macos, windows, linux | T0 | `0` |
 | `keep-alive-interval` | general | android, macos, windows, linux | T0 | `0` |
+| `lazycat.bypass-executable` | LazyCat | android, macos, windows, linux | T1 | `""` |
+| `lazycat.domains` | LazyCat | android, macos, windows, linux | T1 | `[]` |
+| `lazycat.enable` | LazyCat | android, macos, windows, linux | T1 | `false` |
+| `lazycat.password` | LazyCat | android, macos, windows, linux | T1 | `""` |
+| `lazycat.proxy-addr` | LazyCat | android, macos, windows, linux | T1 | `""` |
+| `lazycat.username` | LazyCat | android, macos, windows, linux | T1 | `""` |
 | `log-level` | general | android, macos, windows, linux | T0 | `"info"` |
 | `mesh` | Tailscale | android, macos, windows, linux | T1 |  |
 | `mitm` | MITM | android, macos, windows, linux | T0 |  |

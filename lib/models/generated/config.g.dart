@@ -615,6 +615,20 @@ Map<String, dynamic> _$TailscaleToJson(_Tailscale instance) =>
       'inbound': instance.inbound,
     };
 
+_LazyCat _$LazyCatFromJson(Map<String, dynamic> json) => _LazyCat(
+  enable: json['enable'] as bool? ?? false,
+  customDomains:
+      (json['customDomains'] as List<dynamic>?)
+          ?.map((e) => e as String)
+          .toList() ??
+      const [],
+);
+
+Map<String, dynamic> _$LazyCatToJson(_LazyCat instance) => <String, dynamic>{
+  'enable': instance.enable,
+  'customDomains': instance.customDomains,
+};
+
 _Config _$ConfigFromJson(Map<String, dynamic> json) => _Config(
   currentProfileId: (json['currentProfileId'] as num?)?.toInt(),
   hotKeyActions:
@@ -660,6 +674,9 @@ _Config _$ConfigFromJson(Map<String, dynamic> json) => _Config(
   tailscale: json['tailscale'] == null
       ? defaultTailscale
       : Tailscale.fromJson(json['tailscale'] as Map<String, dynamic>),
+  lazyCat: json['lazyCat'] == null
+      ? defaultLazyCat
+      : LazyCat.fromJson(json['lazyCat'] as Map<String, dynamic>),
 );
 
 Map<String, dynamic> _$ConfigToJson(_Config instance) => <String, dynamic>{
@@ -675,4 +692,5 @@ Map<String, dynamic> _$ConfigToJson(_Config instance) => <String, dynamic>{
   'patchClashConfig': instance.patchClashConfig,
   'excludeSSIDs': instance.excludeSSIDs,
   'tailscale': instance.tailscale,
+  'lazyCat': instance.lazyCat,
 };

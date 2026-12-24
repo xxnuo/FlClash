@@ -268,6 +268,58 @@ abstract class _$TailscaleSetting extends $Notifier<Tailscale> {
   }
 }
 
+@ProviderFor(LazyCatSetting)
+final lazyCatSettingProvider = LazyCatSettingProvider._();
+
+final class LazyCatSettingProvider
+    extends $NotifierProvider<LazyCatSetting, LazyCat> {
+  LazyCatSettingProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'lazyCatSettingProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$lazyCatSettingHash();
+
+  @$internal
+  @override
+  LazyCatSetting create() => LazyCatSetting();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(LazyCat value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<LazyCat>(value),
+    );
+  }
+}
+
+String _$lazyCatSettingHash() => r'14a4af4162b45e4e8f69379841bdb3beaf088563';
+
+abstract class _$LazyCatSetting extends $Notifier<LazyCat> {
+  LazyCat build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<LazyCat, LazyCat>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<LazyCat, LazyCat>,
+              LazyCat,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
 @ProviderFor(ThemeSetting)
 final themeSettingProvider = ThemeSettingProvider._();
 
@@ -671,4 +723,4 @@ final class _ConfigProvider extends $FunctionalProvider<Config, Config, Config>
   }
 }
 
-String _$_configHash() => r'15f62bf2f5e63bbb3084c74dd944b96bf0eb4aa7';
+String _$_configHash() => r'8d6e2c6524882d9d5b480188819e0336d984f4b0';

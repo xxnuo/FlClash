@@ -385,3 +385,14 @@ compose:
           exit-node-allow-lan-access: false
           hostname: "device"
           dialer-proxy: "g"
+    - op: "replace"
+      path: "/lazycat"
+      value:
+        enable: true
+        proxy-addr: "127.0.0.1:18080"
+        username: "u"
+        password: "p"
+        domains:
+          - "heiyu.space"
+          - "*.heiyu.space"
+        bypass-executable: "/usr/bin/lzc-sidecar"

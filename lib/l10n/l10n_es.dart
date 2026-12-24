@@ -5473,4 +5473,129 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get mitmTrustNotGenerated => 'No generado';
+
+  @override
+  String get lazyCat => 'LazyCat';
+
+  @override
+  String get lazyCatSettings => 'Ajustes de LazyCat';
+
+  @override
+  String get enableLazyCat => 'Activar LazyCat';
+
+  @override
+  String get lazyCatTunOffNote =>
+      'TUN/VPN está desactivado. Solo el tráfico que pasa por los puertos proxy de FlClash puede acceder a LazyCat.';
+
+  @override
+  String get lazyCatUnavailable =>
+      'LazyCat no está disponible en esta compilación.';
+
+  @override
+  String get lazyCatStatusStopped => 'Detenido';
+
+  @override
+  String get lazyCatStatusStarting => 'Iniciando';
+
+  @override
+  String get lazyCatStatusRunning => 'En ejecución';
+
+  @override
+  String get lazyCatStatusReconnecting => 'Reconectando';
+
+  @override
+  String get lazyCatStatusError => 'Error';
+
+  @override
+  String get lazyCatProxyAddress => 'Dirección del proxy';
+
+  @override
+  String get lazyCatPeerId => 'ID de nodo';
+
+  @override
+  String get lazyCatAddBox => 'Añadir servidor';
+
+  @override
+  String get lazyCatLogin => 'Iniciar sesión en servidor';
+
+  @override
+  String get lazyCatBoxNameOrId => 'Nombre o ID del servidor';
+
+  @override
+  String get lazyCatUsername => 'Usuario';
+
+  @override
+  String get lazyCatPassword => 'Contraseña';
+
+  @override
+  String get lazyCatTfaTitle => 'Autenticación en dos pasos';
+
+  @override
+  String get lazyCatTfaCode => 'Código de verificación';
+
+  @override
+  String get lazyCatTfaHint =>
+      'Introduce el código de verificación en dos pasos para completar el inicio de sesión.';
+
+  @override
+  String get lazyCatLoginFailed => 'Error al iniciar sesión';
+
+  @override
+  String get lazyCatBoxes => 'Servidores configurados';
+
+  @override
+  String get lazyCatNoBoxes => 'No hay servidores configurados';
+
+  @override
+  String get lazyCatDefaultBox => 'Predeterminado';
+
+  @override
+  String get lazyCatSetDefault => 'Establecer como predeterminado';
+
+  @override
+  String get lazyCatEnableBox => 'Activar servidor';
+
+  @override
+  String get lazyCatDisableBox => 'Desactivar servidor';
+
+  @override
+  String get lazyCatLogout => 'Cerrar sesión';
+
+  @override
+  String lazyCatLogoutConfirm(Object name) {
+    return '¿Cerrar sesión de $name?';
+  }
+
+  @override
+  String get lazyCatDeleteBox => 'Eliminar servidor';
+
+  @override
+  String lazyCatDeleteConfirm(Object name) {
+    return '¿Eliminar la configuración guardada de $name?';
+  }
+
+  @override
+  String get lazyCatBoxOnline => 'En línea';
+
+  @override
+  String get lazyCatBoxConnecting => 'Conectando';
+
+  @override
+  String get lazyCatBoxDisabled => 'Desactivado';
+
+  @override
+  String get lazyCatBoxFailed => 'Fallido';
+
+  @override
+  String get lazyCatDomains => 'Dominios interceptados';
+
+  @override
+  String get lazyCatCustomDomains => 'Dominios personalizados';
+
+  @override
+  String get lazyCatCustomDomainsHint =>
+      'Uno por línea o separados por comas (p. ej. corp.local, *.corp.local)';
+
+  @override
+  String get lazyCatRefresh => 'Actualizar servidores';
 }

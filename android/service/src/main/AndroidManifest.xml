@@ -26,6 +26,11 @@
                 android:value="proxy" />
         </service>
 
+        <service
+            android:name=".hportal.HportalService"
+            android:exported="false"
+            android:process=":hportal" />
+
         <provider
             android:name=".FilesProvider"
             android:authorities="${applicationId}.files"

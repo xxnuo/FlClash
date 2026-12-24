@@ -1,0 +1,238 @@
+import 'dart:async';
+
+import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/core/core.dart';
+import 'package:fl_clash/enum/enum.dart';
+import 'package:path/path.dart' as p;
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+import 'app.dart';
+import 'config.dart';
+import 'core.dart';
+
+part 'generated/lazycat.g.dart';
+
+@Riverpod(keepAlive: true)
+LazyCatRuntimeManager lazyCatRuntimeManager(Ref ref) {
+  final LazyCatBridge bridge = system.isAndroid
+      ? AndroidLazyCatBridge()
+      : DesktopLazyCatBridge();
+  final manager = LazyCatRuntimeManager(bridge: bridge);
+  ref.onDispose(() {
+    unawaited(manager.dispose());
+  });
+  return manager;
+}
+
+@Riverpod(keepAlive: true)
+class LazyCatRuntime extends _$LazyCatRuntime {
+  @override
+  LazyCatRuntimeSnapshot build() {
+    final manager = ref.watch(lazyCatRuntimeManagerProvider);
+    void onSnapshot() {
+      state = manager.snapshot;
+    }
+
+    manager.snapshotListenable.addListener(onSnapshot);
+    ref.onDispose(() {
+      manager.snapshotListenable.removeListener(onSnapshot);
+    });
+    return manager.snapshot;
+  }
+}
+
+@riverpod
+LazyCatPatchArg lazyCatPatchArg(Ref ref) {
+  final setting = ref.watch(lazyCatSettingProvider);
+  if (!setting.enable) {
+    return const LazyCatPatchArg(enable: false);
+  }
+  final snapshot = ref.watch(lazyCatRuntimeProvider);
+  final bridgeState = snapshot.state;
+  final proxyAddr = bridgeState?.proxyAddr.trim() ?? '';
+  if (snapshot.phase != LazyCatRuntimePhase.running || proxyAddr.isEmpty) {
+    return const LazyCatPatchArg(enable: false);
+  }
+  final domains = collectLazyCatDomains(
+    snapshot.boxes,
+    extraDomains: [...snapshot.domains, ...setting.customDomains],
+  );
+  final bypassExecutable = system.isDesktop
+      ? (snapshot.bypassExecutable ?? '')
+      : '';
+  return LazyCatPatchArg(
+    enable: true,
+    proxyAddr: proxyAddr,
+    username: bridgeState!.proxyUser,
+    password: bridgeState.proxyPass,
+    domains: domains,
+    bypassExecutable: bypassExecutable,
+  );
+}
+
+@Riverpod(keepAlive: true)
+class LazyCatAction extends _$LazyCatAction {
+  CoreController get _core => ref.read(coreHandlerProvider);
+
+  LazyCatPatchArg? _lastSyncedPatch;
+  LazyCatPatchArg? _inFlightPatch;
+  LazyCatRuntimeManager? _manager;
+
+  LazyCatRuntimeManager _requireManager() {
+    final existing = _manager;
+    if (existing != null) {
+      return existing;
+    }
+    final manager = ref.read(lazyCatRuntimeManagerProvider);
+    _manager = manager;
+    return manager;
+  }
+
+  LazyCatRuntimeManager? _activeManager() {
+    if (_manager != null) {
+      return _manager;
+    }
+    if (ref.read(lazyCatSettingProvider).enable) {
+      return _requireManager();
+    }
+    return null;
+  }
+
+  @override
+  void build() {
+    ref.onDispose(() {
+      _manager = null;
+    });
+    ref.listen(coreStatusProvider, (_, next) {
+      if (next != CoreStatus.connected) {
+        _lastSyncedPatch = null;
+        _inFlightPatch = null;
+      }
+    });
+  }
+
+  Future<void> syncFromSetting() async {
+    final enabled = ref.read(lazyCatSettingProvider).enable;
+    final developerBuild = ref.read(isDeveloperBuildProvider);
+    if (!enabled || developerBuild) {
+      await _manager?.stop();
+      return;
+    }
+    final manager = _requireManager();
+    final configDir = p.join(await appPath.homeDirPath, 'lazycat');
+    final config = LazyCatStartConfig(
+      appConfigDir: configDir,
+      clientClass: system.isAndroid ? 'flclash-android' : 'flclash',
+    );
+    try {
+      await manager.start(config);
+    } catch (error) {
+      commonPrint.log(
+        '[lazycat] start failed: ${compactError(error)}',
+        logLevel: LogLevel.warning,
+      );
+    }
+  }
+
+  Future<void> setEnabled(bool enable) async {
+    ref
+        .read(lazyCatSettingProvider.notifier)
+        .update((state) => state.copyWith(enable: enable));
+    await syncFromSetting();
+    await syncToCore();
+  }
+
+  Future<void> setCustomDomains(List<String> domains) async {
+    final normalized = [
+      for (final item in domains)
+        if (item.trim().isNotEmpty) item.trim(),
+    ];
+    ref
+        .read(lazyCatSettingProvider.notifier)
+        .update((state) => state.copyWith(customDomains: normalized));
+    await syncToCore();
+  }
+
+  Future<void> syncToCore({bool force = false}) async {
+    if (ref.read(coreStatusProvider) != CoreStatus.connected) {
+      return;
+    }
+    final patch = ref.read(lazyCatPatchArgProvider);
+    if (!force && (patch == _lastSyncedPatch || patch == _inFlightPatch)) {
+      return;
+    }
+    _inFlightPatch = patch;
+    try {
+      await _core.api.patchConfig(ConfigPatch(lazycat: patch));
+      _lastSyncedPatch = patch;
+    } catch (error) {
+      commonPrint.log(
+        '[lazycat] patchConfig failed: ${compactError(error)}',
+        logLevel: coreFailureLogLevel(error),
+      );
+    } finally {
+      if (_inFlightPatch == patch) {
+        _inFlightPatch = null;
+      }
+    }
+  }
+
+  Future<LazyCatBoxInfo> login({
+    required String boxNameOrId,
+    required String userName,
+    required String password,
+    String? tfaCode,
+    bool asDefaultBox = true,
+  }) {
+    return _requireManager().login(
+      boxNameOrId: boxNameOrId,
+      userName: userName,
+      userPasswd: password,
+      tfaCode: tfaCode,
+      asDefaultBox: asDefaultBox,
+    );
+  }
+
+  Future<void> setDefaultBox(String boxId) {
+    return _requireManager().setDefaultBox(boxId);
+  }
+
+  Future<void> setBoxEnabled(String boxId, bool enabled) {
+    return _requireManager().setBoxEnabled(boxId, enabled);
+  }
+
+  Future<void> logoutBox(String boxNameOrId) {
+    return _requireManager().logoutBox(boxNameOrId);
+  }
+
+  Future<void> deleteBox(String boxId) {
+    return _requireManager().deleteBox(boxId);
+  }
+
+  Future<List<LazyCatBoxInfo>> refreshBoxes() {
+    return _requireManager().refreshBoxes();
+  }
+
+  Future<bool> dispatchNetworkChanged() async {
+    final manager = _activeManager();
+    if (manager == null ||
+        manager.snapshot.phase != LazyCatRuntimePhase.running) {
+      return false;
+    }
+    try {
+      return await manager.dispatchNetworkChanged();
+    } catch (error) {
+      commonPrint.log(
+        '[lazycat] dispatchNetworkChanged failed: ${compactError(error)}',
+        logLevel: LogLevel.warning,
+      );
+      return false;
+    }
+  }
+
+  Future<void> stopForExit() async {
+    _lastSyncedPatch = null;
+    _inFlightPatch = null;
+    await _activeManager()?.stop();
+  }
+}

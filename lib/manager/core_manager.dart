@@ -11,7 +11,9 @@ import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/core.dart';
 import 'package:fl_clash/providers/database.dart';
+import 'package:fl_clash/providers/lazycat.dart';
 import 'package:fl_clash/providers/mitm.dart';
+import 'package:fl_clash/providers/route_state.dart';
 import 'package:fl_clash/providers/state.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -109,12 +111,17 @@ class _CoreContainerState extends ConsumerState<CoreManager> {
         _syncLogFeed();
       }
     });
-    ref.listenManual(appVisibleProvider, (_, visible) {
+    ref.listenManual(appVisibleProvider, (prev, visible) {
       _setAway(!visible);
       if (visible && _usageOn) {
         _collectUsage();
       }
       _syncUsage();
+      if (prev == false && visible) {
+        unawaited(
+          ref.read(lazyCatActionProvider.notifier).dispatchNetworkChanged(),
+        );
+      }
     }, fireImmediately: true);
     ref.listenManual(
       appSettingProvider.select((state) => state.trafficStatistics),
@@ -131,6 +138,9 @@ class _CoreContainerState extends ConsumerState<CoreManager> {
         if (!ref.read(appSettingProvider).trafficStatistics) {
           unawaited(ref.read(usageActionProvider.notifier).stop());
         }
+        if (ref.read(lazyCatSettingProvider).enable) {
+          unawaited(ref.read(lazyCatActionProvider.notifier).syncToCore());
+        }
       } else if (next != CoreStatus.connected) {
         _closeFeeds();
         ref.read(proxiesActionProvider.notifier).closeGroupsFeed();
@@ -141,6 +151,36 @@ class _CoreContainerState extends ConsumerState<CoreManager> {
       }
       _syncUsage();
     }, fireImmediately: true);
+    _initLazyCat();
+  }
+
+  void _initLazyCat() {
+    ref.listenManual(lazyCatSettingProvider.select((s) => s.enable), (
+      prev,
+      next,
+    ) {
+      if (prev != next) {
+        unawaited(ref.read(lazyCatActionProvider.notifier).syncFromSetting());
+      }
+    });
+    if (ref.read(lazyCatSettingProvider).enable) {
+      unawaited(ref.read(lazyCatActionProvider.notifier).syncFromSetting());
+    }
+    ref.listenManual(lazyCatPatchArgProvider, (prev, next) {
+      if (prev != next) {
+        unawaited(ref.read(lazyCatActionProvider.notifier).syncToCore());
+      }
+    });
+    ref.listenManual(routeTrackerProvider.select((s) => s.hostEpoch), (
+      prev,
+      next,
+    ) {
+      if (prev != null && prev != next) {
+        unawaited(
+          ref.read(lazyCatActionProvider.notifier).dispatchNetworkChanged(),
+        );
+      }
+    });
   }
 
   /// The Android service takes by its own clock, so the app runs no timer

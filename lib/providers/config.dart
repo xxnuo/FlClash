@@ -47,6 +47,14 @@ class TailscaleSetting extends _$TailscaleSetting
 }
 
 @riverpod
+class LazyCatSetting extends _$LazyCatSetting with AutoDisposeNotifierMixin {
+  @override
+  LazyCat build() {
+    return const LazyCat();
+  }
+}
+
+@riverpod
 class ThemeSetting extends _$ThemeSetting with AutoDisposeNotifierMixin {
   @override
   ThemeProps build() {
@@ -132,6 +140,7 @@ Config _config(Ref ref) {
   final patchClashConfig = ref.watch(patchClashConfigProvider);
   final excludeSSIDs = ref.watch(excludeSSIDsProvider);
   final tailscale = ref.watch(tailscaleSettingProvider);
+  final lazyCat = ref.watch(lazyCatSettingProvider);
   return Config(
     appSettingProps: appSettingProps,
     windowProps: windowProps,
@@ -145,6 +154,7 @@ Config _config(Ref ref) {
     patchClashConfig: patchClashConfig,
     excludeSSIDs: excludeSSIDs,
     tailscale: tailscale,
+    lazyCat: lazyCat,
   );
 }
 
@@ -163,6 +173,7 @@ void writeConfig(Ref ref, Config config) {
       .ensureControllerSecret();
   ref.read(excludeSSIDsProvider.notifier).value = config.excludeSSIDs;
   ref.read(tailscaleSettingProvider.notifier).value = config.tailscale;
+  ref.read(lazyCatSettingProvider.notifier).value = config.lazyCat;
 }
 
 List<Override> buildConfigOverrides(Config config) {
@@ -185,5 +196,6 @@ List<Override> buildConfigOverrides(Config config) {
     ),
     excludeSSIDsProvider.overrideWithBuild((_, _) => config.excludeSSIDs),
     tailscaleSettingProvider.overrideWithBuild((_, _) => config.tailscale),
+    lazyCatSettingProvider.overrideWithBuild((_, _) => config.lazyCat),
   ];
 }

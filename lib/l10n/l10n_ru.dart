@@ -5422,4 +5422,129 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get mitmTrustNotGenerated => 'Не создан';
+
+  @override
+  String get lazyCat => 'LazyCat';
+
+  @override
+  String get lazyCatSettings => 'Настройки LazyCat';
+
+  @override
+  String get enableLazyCat => 'Включить LazyCat';
+
+  @override
+  String get lazyCatTunOffNote =>
+      'TUN/VPN отключён. К LazyCat сможет подключаться только трафик через прокси-порты FlClash.';
+
+  @override
+  String get lazyCatUnavailable =>
+      'Компонент LazyCat недоступен в этой сборке.';
+
+  @override
+  String get lazyCatStatusStopped => 'Остановлено';
+
+  @override
+  String get lazyCatStatusStarting => 'Запуск';
+
+  @override
+  String get lazyCatStatusRunning => 'Работает';
+
+  @override
+  String get lazyCatStatusReconnecting => 'Переподключение';
+
+  @override
+  String get lazyCatStatusError => 'Ошибка';
+
+  @override
+  String get lazyCatProxyAddress => 'Адрес прокси';
+
+  @override
+  String get lazyCatPeerId => 'ID узла';
+
+  @override
+  String get lazyCatAddBox => 'Добавить микросервер';
+
+  @override
+  String get lazyCatLogin => 'Войти в микросервер';
+
+  @override
+  String get lazyCatBoxNameOrId => 'Имя или ID микросервера';
+
+  @override
+  String get lazyCatUsername => 'Имя пользователя';
+
+  @override
+  String get lazyCatPassword => 'Пароль';
+
+  @override
+  String get lazyCatTfaTitle => 'Двухфакторная аутентификация';
+
+  @override
+  String get lazyCatTfaCode => 'Код подтверждения';
+
+  @override
+  String get lazyCatTfaHint =>
+      'Введите код двухфакторной аутентификации для завершения входа.';
+
+  @override
+  String get lazyCatLoginFailed => 'Ошибка входа';
+
+  @override
+  String get lazyCatBoxes => 'Настроенные микросерверы';
+
+  @override
+  String get lazyCatNoBoxes => 'Нет настроенных микросерверов';
+
+  @override
+  String get lazyCatDefaultBox => 'По умолчанию';
+
+  @override
+  String get lazyCatSetDefault => 'Сделать основным';
+
+  @override
+  String get lazyCatEnableBox => 'Включить микросервер';
+
+  @override
+  String get lazyCatDisableBox => 'Отключить микросервер';
+
+  @override
+  String get lazyCatLogout => 'Выйти';
+
+  @override
+  String lazyCatLogoutConfirm(Object name) {
+    return 'Выйти из $name?';
+  }
+
+  @override
+  String get lazyCatDeleteBox => 'Удалить микросервер';
+
+  @override
+  String lazyCatDeleteConfirm(Object name) {
+    return 'Удалить сохранённую конфигурацию для $name?';
+  }
+
+  @override
+  String get lazyCatBoxOnline => 'В сети';
+
+  @override
+  String get lazyCatBoxConnecting => 'Подключение';
+
+  @override
+  String get lazyCatBoxDisabled => 'Отключён';
+
+  @override
+  String get lazyCatBoxFailed => 'Ошибка';
+
+  @override
+  String get lazyCatDomains => 'Перехватываемые домены';
+
+  @override
+  String get lazyCatCustomDomains => 'Пользовательские домены';
+
+  @override
+  String get lazyCatCustomDomainsHint =>
+      'По одному в строке или через запятую (например, corp.local, *.corp.local)';
+
+  @override
+  String get lazyCatRefresh => 'Обновить список';
 }

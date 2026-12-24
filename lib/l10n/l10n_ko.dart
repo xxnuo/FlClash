@@ -5260,4 +5260,127 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get mitmTrustNotGenerated => '생성되지 않음';
+
+  @override
+  String get lazyCat => 'LazyCat';
+
+  @override
+  String get lazyCatSettings => 'LazyCat 설정';
+
+  @override
+  String get enableLazyCat => 'LazyCat 사용';
+
+  @override
+  String get lazyCatTunOffNote =>
+      'TUN/VPN이 꺼져 있습니다. FlClash 프록시 포트를 거치는 트래픽만 LazyCat에 연결할 수 있습니다.';
+
+  @override
+  String get lazyCatUnavailable => '이 빌드에는 LazyCat 구성 요소가 포함되어 있지 않습니다.';
+
+  @override
+  String get lazyCatStatusStopped => '중지됨';
+
+  @override
+  String get lazyCatStatusStarting => '시작 중';
+
+  @override
+  String get lazyCatStatusRunning => '실행 중';
+
+  @override
+  String get lazyCatStatusReconnecting => '다시 연결 중';
+
+  @override
+  String get lazyCatStatusError => '오류';
+
+  @override
+  String get lazyCatProxyAddress => '프록시 주소';
+
+  @override
+  String get lazyCatPeerId => '피어 ID';
+
+  @override
+  String get lazyCatAddBox => '박스 추가';
+
+  @override
+  String get lazyCatLogin => '박스 로그인';
+
+  @override
+  String get lazyCatBoxNameOrId => '박스 이름 또는 ID';
+
+  @override
+  String get lazyCatUsername => '사용자 이름';
+
+  @override
+  String get lazyCatPassword => '비밀번호';
+
+  @override
+  String get lazyCatTfaTitle => '2단계 인증';
+
+  @override
+  String get lazyCatTfaCode => '인증 코드';
+
+  @override
+  String get lazyCatTfaHint => '로그인을 완료하려면 2단계 인증 코드를 입력하세요.';
+
+  @override
+  String get lazyCatLoginFailed => '로그인 실패';
+
+  @override
+  String get lazyCatBoxes => '구성된 박스';
+
+  @override
+  String get lazyCatNoBoxes => '구성된 박스가 없습니다';
+
+  @override
+  String get lazyCatDefaultBox => '기본';
+
+  @override
+  String get lazyCatSetDefault => '기본 박스로 설정';
+
+  @override
+  String get lazyCatEnableBox => '박스 사용';
+
+  @override
+  String get lazyCatDisableBox => '박스 사용 중지';
+
+  @override
+  String get lazyCatLogout => '로그아웃';
+
+  @override
+  String lazyCatLogoutConfirm(Object name) {
+    return '$name에서 로그아웃하시겠습니까?';
+  }
+
+  @override
+  String get lazyCatDeleteBox => '박스 삭제';
+
+  @override
+  String lazyCatDeleteConfirm(Object name) {
+    return '$name의 저장된 구성을 삭제하시겠습니까?';
+  }
+
+  @override
+  String get lazyCatBoxOnline => '온라인';
+
+  @override
+  String get lazyCatBoxConnecting => '연결 중';
+
+  @override
+  String get lazyCatBoxDisabled => '사용 중지됨';
+
+  @override
+  String get lazyCatBoxFailed => '실패';
+
+  @override
+  String get lazyCatDomains => '가로챌 도메인';
+
+  @override
+  String get lazyCatCustomDomains => '사용자 지정 도메인';
+
+  @override
+  String get lazyCatCustomDomainsHint =>
+      '한 줄에 하나씩 또는 쉼표로 구분하여 입력(예: corp.local, *.corp.local)';
+
+  @override
+  String get lazyCatRefresh => '박스 목록 새로고침';
 }

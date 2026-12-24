@@ -1,0 +1,1 @@
+-keep class com.follow.clash.service.hportal.LzcBridgeJni { *; }

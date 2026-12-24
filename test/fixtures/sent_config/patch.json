@@ -34,5 +34,16 @@
     "skipCertVerify": true,
     "delayTestTimeout": 3000,
     "mitmCapture": true
+  },
+  "lazycat": {
+    "enable": true,
+    "proxy-addr": "127.0.0.1:18080",
+    "username": "u",
+    "password": "p",
+    "domains": [
+      "heiyu.space",
+      "*.heiyu.space"
+    ],
+    "bypass-executable": "/usr/bin/lzc-sidecar"
   }
 }

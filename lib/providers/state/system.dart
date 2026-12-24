@@ -346,6 +346,9 @@ Future<VpnOptions> vpnOptions(Ref ref) async {
     ),
   );
   final vpnSetting = ref.watch(vpnSettingProvider);
+  final lazycatBypassSelf = ref.watch(
+    lazyCatSettingProvider.select((state) => state.enable),
+  );
   final developerBuild = ref.watch(isDeveloperBuildProvider);
   final routeAddress = ref.watch(vpnRouteAddressProvider.future);
   final modules = ref.watch(mitmModuleNetworkProvider.future);
@@ -371,6 +374,7 @@ Future<VpnOptions> vpnOptions(Ref ref) async {
     routeAddress: await routeAddress,
     mtu: tun.mtu,
     congestionController: tun.congestionController,
+    lazycatBypassSelf: lazycatBypassSelf,
   );
 }
 

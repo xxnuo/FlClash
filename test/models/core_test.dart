@@ -48,6 +48,7 @@ void main() {
         options.copyWith(routeAddress: const ['10.0.0.0/8']),
         options.copyWith(mtu: 1500),
         options.copyWith(congestionController: 'bbr'),
+        options.copyWith(lazycatBypassSelf: true),
         options.copyWith(
           accessControlProps: options.accessControlProps.copyWith(
             acceptList: const ['c.app'],
@@ -104,8 +105,14 @@ void main() {
       final proxyOnly = options.copyWith(enable: false);
 
       expect(
-        proxyOnly.copyWith(ipv6: true, mtu: 1500).effective,
+        proxyOnly
+            .copyWith(ipv6: true, mtu: 1500, lazycatBypassSelf: true)
+            .effective,
         proxyOnly.effective,
+      );
+      expect(
+        proxyOnly.copyWith(lazycatBypassSelf: true).effective.lazycatBypassSelf,
+        isFalse,
       );
     });
   });

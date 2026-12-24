@@ -117,6 +117,14 @@ class SystemAction extends _$SystemAction {
 
   @protected
   Future<void> closeCore() async {
+    try {
+      await ref.read(lazyCatActionProvider.notifier).stopForExit();
+    } catch (error) {
+      commonPrint.log(
+        'LazyCat stop failed: ${compactError(error)}',
+        logLevel: LogLevel.warning,
+      );
+    }
     await ref.read(usageActionProvider.notifier).collectLast();
     await _core.close();
     commonPrint.log('exit');

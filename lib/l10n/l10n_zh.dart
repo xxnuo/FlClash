@@ -5125,4 +5125,126 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get mitmTrustNotGenerated => '未生成';
+
+  @override
+  String get lazyCat => '懒猫微服';
+
+  @override
+  String get lazyCatSettings => '懒猫微服设置';
+
+  @override
+  String get enableLazyCat => '启用懒猫微服';
+
+  @override
+  String get lazyCatTunOffNote => '未开启 TUN/VPN 时，仅经过 FlClash 代理端口的流量可访问懒猫微服。';
+
+  @override
+  String get lazyCatUnavailable => '当前构建未包含懒猫微服组件。';
+
+  @override
+  String get lazyCatStatusStopped => '已停止';
+
+  @override
+  String get lazyCatStatusStarting => '启动中';
+
+  @override
+  String get lazyCatStatusRunning => '运行中';
+
+  @override
+  String get lazyCatStatusReconnecting => '重连中';
+
+  @override
+  String get lazyCatStatusError => '异常';
+
+  @override
+  String get lazyCatProxyAddress => '代理地址';
+
+  @override
+  String get lazyCatPeerId => '节点 ID';
+
+  @override
+  String get lazyCatAddBox => '添加微服';
+
+  @override
+  String get lazyCatLogin => '登录微服';
+
+  @override
+  String get lazyCatBoxNameOrId => '微服名称或 ID';
+
+  @override
+  String get lazyCatUsername => '用户名';
+
+  @override
+  String get lazyCatPassword => '密码';
+
+  @override
+  String get lazyCatTfaTitle => '两步验证';
+
+  @override
+  String get lazyCatTfaCode => '验证码';
+
+  @override
+  String get lazyCatTfaHint => '请输入两步验证码以完成登录。';
+
+  @override
+  String get lazyCatLoginFailed => '登录失败';
+
+  @override
+  String get lazyCatBoxes => '已配置微服';
+
+  @override
+  String get lazyCatNoBoxes => '暂无已配置微服';
+
+  @override
+  String get lazyCatDefaultBox => '默认';
+
+  @override
+  String get lazyCatSetDefault => '设为默认微服';
+
+  @override
+  String get lazyCatEnableBox => '启用微服';
+
+  @override
+  String get lazyCatDisableBox => '停用微服';
+
+  @override
+  String get lazyCatLogout => '退出登录';
+
+  @override
+  String lazyCatLogoutConfirm(Object name) {
+    return '确定退出微服「$name」的登录吗？';
+  }
+
+  @override
+  String get lazyCatDeleteBox => '删除配置';
+
+  @override
+  String lazyCatDeleteConfirm(Object name) {
+    return '确定删除微服「$name」的配置吗？';
+  }
+
+  @override
+  String get lazyCatBoxOnline => '在线';
+
+  @override
+  String get lazyCatBoxConnecting => '连接中';
+
+  @override
+  String get lazyCatBoxDisabled => '已停用';
+
+  @override
+  String get lazyCatBoxFailed => '失败';
+
+  @override
+  String get lazyCatDomains => '接管域名';
+
+  @override
+  String get lazyCatCustomDomains => '自定义域名';
+
+  @override
+  String get lazyCatCustomDomainsHint =>
+      '每行一个或用逗号分隔（如 corp.local, *.corp.local）';
+
+  @override
+  String get lazyCatRefresh => '刷新微服列表';
 }

@@ -9,13 +9,13 @@ import android.os.Build
 import android.os.IBinder
 import android.os.ParcelFileDescriptor
 import androidx.core.content.getSystemService
-import com.follow.clash.common.AccessControlMode
 import com.follow.clash.common.GlobalState
 import com.follow.clash.common.RunId
 import com.follow.clash.common.R as CommonR
 import com.follow.clash.core.Core
 import com.follow.clash.core.TunOptions
 import com.follow.clash.service.models.VpnOptions
+import com.follow.clash.service.models.configureAccessControl as resolveAccessControl
 import com.follow.clash.service.models.configureTun
 import com.follow.clash.service.models.tunMtu
 import com.follow.clash.service.modules.ServiceModules
@@ -158,21 +158,11 @@ class VpnService : SystemVpnService(), ManagedService, RunResources {
     }
 
     private fun Builder.configureAccessControl(options: VpnOptions) {
-        val accessControl = options.accessControlProps
-        if (!accessControl.enable) return
-        when (accessControl.mode) {
-            AccessControlMode.ACCEPT_SELECTED -> {
-                (accessControl.acceptList + packageName).forEach { name ->
-                    addApplication(name, ::addAllowedApplication)
-                }
-            }
-
-            AccessControlMode.REJECT_SELECTED -> {
-                (accessControl.rejectList - packageName).forEach { name ->
-                    addApplication(name, ::addDisallowedApplication)
-                }
-            }
-        }
+        options.resolveAccessControl(
+            selfPackage = packageName,
+            addAllowed = { name -> addApplication(name, ::addAllowedApplication) },
+            addDisallowed = { name -> addApplication(name, ::addDisallowedApplication) },
+        )
     }
 
     // A selected package that was uninstalled since must not veto the whole tunnel.

@@ -78,6 +78,7 @@ class SetupProfileBuilder {
           tailscale: await inputs.tailscale.withDefaultHostname(
             () => _ref.read(tailnetDefaultHostnameProvider.future),
           ),
+          lazycat: _ref.read(lazyCatPatchArgProvider),
         ),
       ),
       hostEffects: !_ref.read(isDeveloperBuildProvider),
