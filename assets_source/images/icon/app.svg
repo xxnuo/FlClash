@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1024" height="1024" viewBox="0 0 240 240">
-  <title>FlClash</title>
+  <title>FCL</title>
   <defs>
     <path id="base" d="M83.48 3L156.52 3C179.69 3 191.28 3 203.75 6.94C217.37 11.9 228.1 22.63 233.06 36.25C237 48.72 237 60.31 237 83.48L237 156.52C237 179.69 237 191.28 233.06 203.75C228.1 217.37 217.37 228.1 203.75 233.06C191.28 237 179.69 237 156.52 237L83.48 237C60.31 237 48.72 237 36.25 233.06C22.63 228.1 11.9 217.37 6.94 203.75C3 191.28 3 179.69 3 156.52L3 83.48C3 60.31 3 48.72 6.94 36.25C11.9 22.63 22.63 11.9 36.25 6.94C48.72 3 60.31 3 83.48 3Z" />
     <clipPath id="plate">
@@ -24,39 +24,39 @@
       <stop offset="1" stop-color="#f7f7f9" stop-opacity="1" />
     </linearGradient>
     <radialGradient id="warm" cx="171.55" cy="38.92" r="123.49" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#ffe9e6" stop-opacity="0.329" />
-      <stop offset="0.45" stop-color="#ffe9e6" stop-opacity="0.214" />
-      <stop offset="1" stop-color="#ffe9e6" stop-opacity="0" />
+      <stop offset="0" stop-color="#dff6ff" stop-opacity="0.329" />
+      <stop offset="0.45" stop-color="#dff6ff" stop-opacity="0.214" />
+      <stop offset="1" stop-color="#dff6ff" stop-opacity="0" />
     </radialGradient>
     <radialGradient id="cool" cx="211.41" cy="227.74" r="107.01" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#edf2ff" stop-opacity="0.251" />
-      <stop offset="0.45" stop-color="#edf2ff" stop-opacity="0.163" />
-      <stop offset="1" stop-color="#edf2ff" stop-opacity="0" />
+      <stop offset="0" stop-color="#e2eeff" stop-opacity="0.251" />
+      <stop offset="0.45" stop-color="#e2eeff" stop-opacity="0.163" />
+      <stop offset="1" stop-color="#e2eeff" stop-opacity="0" />
     </radialGradient>
     <linearGradient id="face" x1="71.19" y1="109.99" x2="204.72" y2="77.78" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#f64c4b" stop-opacity="1" />
-      <stop offset="0.25" stop-color="#fd6158" stop-opacity="1" />
-      <stop offset="0.5" stop-color="#ff826b" stop-opacity="1" />
-      <stop offset="0.75" stop-color="#ffa883" stop-opacity="1" />
-      <stop offset="1" stop-color="#ffba8d" stop-opacity="1" />
+      <stop offset="0" stop-color="#165dff" stop-opacity="1" />
+      <stop offset="0.25" stop-color="#1a7dff" stop-opacity="1" />
+      <stop offset="0.5" stop-color="#1ea4ff" stop-opacity="1" />
+      <stop offset="0.75" stop-color="#2cc8ff" stop-opacity="1" />
+      <stop offset="1" stop-color="#4ae2ff" stop-opacity="1" />
     </linearGradient>
     <linearGradient id="relief1" x1="108.27" y1="46.15" x2="131.43" y2="86.27" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#f9fff9" stop-opacity="0.125" />
       <stop offset="0.686" stop-color="#f9fff9" stop-opacity="0" />
-      <stop offset="0.686" stop-color="#e12a38" stop-opacity="0" />
-      <stop offset="1" stop-color="#e12a38" stop-opacity="0.135" />
+      <stop offset="0.686" stop-color="#0a32a8" stop-opacity="0" />
+      <stop offset="1" stop-color="#0a32a8" stop-opacity="0.135" />
     </linearGradient>
     <linearGradient id="relief2" x1="109.07" y1="117" x2="132.23" y2="157.12" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#f9fff9" stop-opacity="0.125" />
       <stop offset="0.686" stop-color="#f9fff9" stop-opacity="0" />
-      <stop offset="0.686" stop-color="#e12a38" stop-opacity="0" />
-      <stop offset="1" stop-color="#e12a38" stop-opacity="0.135" />
+      <stop offset="0.686" stop-color="#0a32a8" stop-opacity="0" />
+      <stop offset="1" stop-color="#0a32a8" stop-opacity="0.135" />
     </linearGradient>
     <linearGradient id="relief3" x1="104.78" y1="191.83" x2="138.1" y2="224.01" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#f9fff9" stop-opacity="0.195" />
       <stop offset="0.493" stop-color="#f9fff9" stop-opacity="0" />
-      <stop offset="0.493" stop-color="#e12a38" stop-opacity="0" />
-      <stop offset="1" stop-color="#e12a38" stop-opacity="0.495" />
+      <stop offset="0.493" stop-color="#0a32a8" stop-opacity="0" />
+      <stop offset="1" stop-color="#0a32a8" stop-opacity="0.495" />
     </linearGradient>
     <g id="plate-fill">
       <rect width="240" height="240" fill="url(#basecolor)" />
@@ -98,8 +98,8 @@
       </g>
     </g>
     <g id="halo">
-      <use xlink:href="#glyph" fill="#ffb29a" transform="translate(0 19.72)" filter="url(#glow)" opacity="0.217" />
-      <use xlink:href="#glyph" fill="#ff9789" transform="translate(0 4.28)" filter="url(#drop)" opacity="0.652" />
+      <use xlink:href="#glyph" fill="#6ad8ff" transform="translate(0 19.72)" filter="url(#glow)" opacity="0.217" />
+      <use xlink:href="#glyph" fill="#3aa6ff" transform="translate(0 4.28)" filter="url(#drop)" opacity="0.652" />
     </g>
     <g id="art">
       <use xlink:href="#halo" />

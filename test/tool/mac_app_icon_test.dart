@@ -30,19 +30,19 @@ void main() {
         (stop.getAttribute('stop-color'), stop.getAttribute('stop-opacity')),
     ];
     expect(stops('basecolor'), [
-      ('#34303a', '1'),
-      ('#26232c', '1'),
-      ('#1d1b23', '1'),
+      ('#242c3a', '1'),
+      ('#1a212e', '1'),
+      ('#131823', '1'),
     ]);
     expect(stops('cool'), [
-      ('#4a5684', '0.15'),
-      ('#4a5684', '0.1'),
-      ('#4a5684', '0'),
+      ('#3b689c', '0.18'),
+      ('#3b689c', '0.11'),
+      ('#3b689c', '0'),
     ]);
     expect(stops('warm'), [
-      ('#7a4a4a', '0.2'),
-      ('#7a4a4a', '0.13'),
-      ('#7a4a4a', '0'),
+      ('#2c7da0', '0.22'),
+      ('#2c7da0', '0.14'),
+      ('#2c7da0', '0'),
     ]);
   });
 
@@ -62,10 +62,10 @@ void main() {
       };
     }
 
-    expect(drawnThrough('glow'), {'fill': '#ff6a5c', 'opacity': '0.28'});
-    expect(drawnThrough('drop'), {'fill': '#120204', 'opacity': '0.7'});
+    expect(drawnThrough('glow'), {'fill': '#2cc8ff', 'opacity': '0.28'});
+    expect(drawnThrough('drop'), {'fill': '#020b18', 'opacity': '0.7'});
     expect(drawnThrough('innerlight'), {'fill': '#ffffff', 'opacity': '0.15'});
-    expect(drawnThrough('toplight'), {'fill': '#ffc2ae', 'opacity': '0.28'});
+    expect(drawnThrough('toplight'), {'fill': '#a8ecff', 'opacity': '0.28'});
     expect(
       _ids(svg)['body']!.toXmlString(),
       _ids(light)['body']!.toXmlString(),
@@ -74,10 +74,10 @@ void main() {
 
   test('the dark art follows its lights, not their light colors', () {
     final recolored = darkArtDocument(
-      source.replaceFirst('#ff9789', '#ff9788'),
+      source.replaceFirst('#3aa6ff', '#3aa6fe'),
       1024,
     );
-    expect(_drawnThrough(recolored, 'drop').getAttribute('fill'), '#120204');
+    expect(_drawnThrough(recolored, 'drop').getAttribute('fill'), '#020b18');
     expect(
       () => darkArtDocument(
         source.replaceFirst('filter="url(#drop)" ', ''),

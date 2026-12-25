@@ -25,15 +25,15 @@ const _xlink = 'http://www.w3.org/1999/xlink';
 // when given, an opacity; each light, named by the filter or mask it is drawn
 // through, takes the attributes given.
 const _darkPlate = {
-  'basecolor': [('#34303a', null), ('#26232c', null), ('#1d1b23', null)],
-  'cool': [('#4a5684', '0.15'), ('#4a5684', '0.1'), ('#4a5684', null)],
-  'warm': [('#7a4a4a', '0.2'), ('#7a4a4a', '0.13'), ('#7a4a4a', null)],
+  'basecolor': [('#242c3a', null), ('#1a212e', null), ('#131823', null)],
+  'cool': [('#3b689c', '0.18'), ('#3b689c', '0.11'), ('#3b689c', null)],
+  'warm': [('#2c7da0', '0.22'), ('#2c7da0', '0.14'), ('#2c7da0', null)],
 };
 const _darkLights = {
-  'glow': {'fill': '#ff6a5c', 'opacity': '0.28'},
-  'drop': {'fill': '#120204', 'opacity': '0.7'},
+  'glow': {'fill': '#2cc8ff', 'opacity': '0.28'},
+  'drop': {'fill': '#020b18', 'opacity': '0.7'},
   'innerlight': {'opacity': '0.15'},
-  'toplight': {'fill': '#ffc2ae', 'opacity': '0.28'},
+  'toplight': {'fill': '#a8ecff', 'opacity': '0.28'},
 };
 
 // Phone and TV glyph heights use dp on a 108 dp canvas. The phone glyph must

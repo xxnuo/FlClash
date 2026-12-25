@@ -1,4 +1,4 @@
-display_name: FlClash
+display_name: FCL
 
 icon: ./assets/images/icon.png
 
@@ -13,7 +13,7 @@ keywords:
   - Concord
   - Proxy
 
-generic_name: FlClash
+generic_name: FCL
 
 categories:
   - Network

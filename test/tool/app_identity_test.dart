@@ -9,8 +9,10 @@ String _read(String path) => File(path).readAsStringSync();
 YamlMap _yaml(String path) => loadYaml(_read(path)) as YamlMap;
 
 void main() {
-  test('the app keeps its name', () {
+  test('the app keeps its protocol name and custom display identity', () {
     expect(appName, 'FlClash');
+    expect(appDisplayName, 'FCL');
+    expect(androidApplicationId, 'com.fcl');
     final installer = _yaml('windows/packaging/exe/make_config.yaml');
     expect(
       installer['display_name'],
@@ -29,14 +31,14 @@ void main() {
       contains('PRODUCT_BUNDLE_IDENTIFIER = $packageName\n'),
     );
     expect(
-      'INFOPLIST_KEY_CFBundleDisplayName = $appName;'
+      'INFOPLIST_KEY_CFBundleDisplayName = $appDisplayName;'
           .allMatches(_read('macos/Runner.xcodeproj/project.pbxproj'))
           .length,
       3,
     );
     expect(_yaml('build_config.yaml')['core_bundle_id'], '$packageName.core');
     final dmg = _yaml('macos/packaging/dmg/make_config.yaml');
-    expect(dmg['title'], appName);
+    expect(dmg['title'], appDisplayName);
     expect(
       (dmg['contents'] as YamlList).map((item) => item['path']),
       contains('$appName.app'),
@@ -51,13 +53,13 @@ void main() {
       contains('set(BINARY_NAME "$binary")'),
     );
     final runner = _read('windows/runner/Runner.rc');
-    expect(runner, contains('"FileDescription", "$appName"'));
+    expect(runner, contains('"FileDescription", "$appDisplayName"'));
     expect(runner, contains('"ProductName", "$productDirectory"'));
     expect(runner, contains('"OriginalFilename", "$binary.exe"'));
     expect(runner, contains('"InternalName", "clash"'));
     expect(
       _read('windows/runner/main.cpp'),
-      contains('window.Create(L"$appName"'),
+      contains('window.Create(L"$appDisplayName"'),
     );
 
     final installer = _yaml('windows/packaging/exe/make_config.yaml');
@@ -85,13 +87,15 @@ void main() {
       contains('set(APPLICATION_ID "$packageName")'),
     );
     expect(
-      '"$appName"'.allMatches(_read('linux/runner/my_application.cc')).length,
+      '"$appDisplayName"'
+          .allMatches(_read('linux/runner/my_application.cc'))
+          .length,
       2,
     );
     for (final format in ['deb', 'rpm', 'appimage']) {
       final config = _yaml('linux/packaging/$format/make_config.yaml');
-      expect(config['display_name'], appName, reason: format);
-      expect(config['generic_name'], appName, reason: format);
+      expect(config['display_name'], appDisplayName, reason: format);
+      expect(config['generic_name'], appDisplayName, reason: format);
     }
     expect(
       _yaml('linux/packaging/deb/make_config.yaml')['package_name'],
@@ -106,11 +110,11 @@ void main() {
   test('Android installs and labels the launcher as the app', () {
     expect(
       _read('android/common/src/main/res/values/strings.xml'),
-      contains('<string name="app_name">$appName</string>'),
+      contains('<string name="app_name">$appDisplayName</string>'),
     );
     expect(
       _read('android/app/build.gradle.kts'),
-      contains('applicationId = "$packageName"'),
+      contains('applicationId = "$androidApplicationId"'),
     );
   });
 }
