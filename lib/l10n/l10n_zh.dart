@@ -5247,4 +5247,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get lazyCatRefresh => '刷新微服列表';
+
+  @override
+  String get lazyCatExternalClientTitle => '检测到其他懒猫微服客户端';
+
+  @override
+  String get lazyCatExternalClientNote =>
+      '同时开启多个微服客户端会增加耗电，并可能导致网页登录态绑定到其他设备而加载异常，建议仅保留一个开启。';
 }

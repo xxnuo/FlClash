@@ -5383,4 +5383,11 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get lazyCatRefresh => '박스 목록 새로고침';
+
+  @override
+  String get lazyCatExternalClientTitle => '다른 LazyCat 클라이언트가 실행 중입니다';
+
+  @override
+  String get lazyCatExternalClientNote =>
+      '여러 LazyCat 클라이언트를 동시에 켜면 배터리 소모가 늘고 다른 기기에 연결된 웹 세션이 로드되지 않을 수 있습니다. 하나만 켜 두는 것을 권장합니다.';
 }

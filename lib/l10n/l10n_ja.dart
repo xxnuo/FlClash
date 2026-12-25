@@ -5296,4 +5296,11 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get lazyCatRefresh => 'ボックスを更新';
+
+  @override
+  String get lazyCatExternalClientTitle => '別の LazyCat クライアントが実行中です';
+
+  @override
+  String get lazyCatExternalClientNote =>
+      '複数の LazyCat クライアントを同時に有効にすると消費電力が増え、別デバイスに紐づいた Web セッションが読み込み失敗する場合があります。1 つだけ有効にすることをおすすめします。';
 }

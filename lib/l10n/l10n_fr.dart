@@ -5601,4 +5601,12 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get lazyCatRefresh => 'Actualiser les boîtiers';
+
+  @override
+  String get lazyCatExternalClientTitle =>
+      'Un autre client LazyCat est en cours d\'exécution';
+
+  @override
+  String get lazyCatExternalClientNote =>
+      'Exécuter plusieurs clients LazyCat augmente la consommation et peut bloquer les sessions web liées à un autre appareil. N\'en laissez qu\'un seul activé.';
 }

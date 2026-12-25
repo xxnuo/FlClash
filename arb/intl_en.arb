@@ -1808,5 +1808,7 @@
   "lazyCatDomains": "Intercepted domains",
   "lazyCatCustomDomains": "Custom domains",
   "lazyCatCustomDomainsHint": "One per line or comma-separated (e.g. corp.local, *.corp.local)",
-  "lazyCatRefresh": "Refresh boxes"
+  "lazyCatRefresh": "Refresh boxes",
+  "lazyCatExternalClientTitle": "Another LazyCat client is running",
+  "lazyCatExternalClientNote": "Running multiple LazyCat clients increases power use and may cause web sessions to fail if bound to another device. Keep only one enabled."
 }

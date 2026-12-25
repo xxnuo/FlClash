@@ -1603,5 +1603,7 @@
   "lazyCatDomains": "Domaines interceptés",
   "lazyCatCustomDomains": "Domaines personnalisés",
   "lazyCatCustomDomainsHint": "Un par ligne ou séparés par des virgules (ex. corp.local, *.corp.local)",
-  "lazyCatRefresh": "Actualiser les boîtiers"
+  "lazyCatRefresh": "Actualiser les boîtiers",
+  "lazyCatExternalClientTitle": "Un autre client LazyCat est en cours d'exécution",
+  "lazyCatExternalClientNote": "Exécuter plusieurs clients LazyCat augmente la consommation et peut bloquer les sessions web liées à un autre appareil. N'en laissez qu'un seul activé."
 }

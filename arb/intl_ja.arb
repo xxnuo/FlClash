@@ -1603,5 +1603,7 @@
   "lazyCatDomains": "対象ドメイン",
   "lazyCatCustomDomains": "カスタムドメイン",
   "lazyCatCustomDomainsHint": "1行に1つ、またはカンマ区切り（例: corp.local, *.corp.local）",
-  "lazyCatRefresh": "ボックスを更新"
+  "lazyCatRefresh": "ボックスを更新",
+  "lazyCatExternalClientTitle": "別の LazyCat クライアントが実行中です",
+  "lazyCatExternalClientNote": "複数の LazyCat クライアントを同時に有効にすると消費電力が増え、別デバイスに紐づいた Web セッションが読み込み失敗する場合があります。1 つだけ有効にすることをおすすめします。"
 }

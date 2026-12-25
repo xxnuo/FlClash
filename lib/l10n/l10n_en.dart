@@ -5542,4 +5542,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get lazyCatRefresh => 'Refresh boxes';
+
+  @override
+  String get lazyCatExternalClientTitle => 'Another LazyCat client is running';
+
+  @override
+  String get lazyCatExternalClientNote =>
+      'Running multiple LazyCat clients increases power use and may cause web sessions to fail if bound to another device. Keep only one enabled.';
 }

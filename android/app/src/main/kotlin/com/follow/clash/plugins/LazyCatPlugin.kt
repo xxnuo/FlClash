@@ -4,10 +4,13 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.RemoteException
+import java.net.InetAddress
 import com.follow.clash.common.Components
 import com.follow.clash.common.GlobalState
 import com.follow.clash.service.hportal.HportalService
@@ -202,6 +205,7 @@ private object HportalClientHost {
 }
 
 class LazyCatPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, EventChannel.StreamHandler {
+    private lateinit var appContext: Context
     private lateinit var methodChannel: MethodChannel
     private lateinit var eventChannel: EventChannel
     private lateinit var scope: CoroutineScope
@@ -209,6 +213,7 @@ class LazyCatPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, EventChann
     private val mainHandler = Handler(Looper.getMainLooper())
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
+        appContext = binding.applicationContext
         HportalClientHost.attachContext(binding.applicationContext)
         scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         methodChannel = MethodChannel(binding.binaryMessenger, METHOD_CHANNEL)
@@ -236,6 +241,10 @@ class LazyCatPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, EventChann
         when (call.method) {
             "isAvailable" -> launchCall(result) {
                 HportalClientHost.withService { it.isAvailable }
+            }
+
+            "isExternalVpnActive" -> launchCall(result) {
+                isExternalLazyCatVpnActive()
             }
 
             "start" -> {
@@ -338,9 +347,23 @@ class LazyCatPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, EventChann
         }
     }
 
+    private fun isExternalLazyCatVpnActive(): Boolean {
+        val cm = appContext.getSystemService(ConnectivityManager::class.java) ?: return false
+        val officialDns = runCatching { InetAddress.getByName(OFFICIAL_VPN_DNS) }.getOrNull()
+            ?: return false
+        @Suppress("DEPRECATION")
+        return cm.allNetworks.any { network ->
+            val caps = cm.getNetworkCapabilities(network) ?: return@any false
+            if (!caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) return@any false
+            val link = cm.getLinkProperties(network) ?: return@any false
+            link.dnsServers.any { it == officialDns }
+        }
+    }
+
     private companion object {
         const val METHOD_CHANNEL = "${Components.PACKAGE_NAME}/lazycat"
         const val EVENT_CHANNEL = "${Components.PACKAGE_NAME}/lazycat_events"
+        const val OFFICIAL_VPN_DNS = "fc03:1136:3800::1"
         const val ERROR_INVALID_ARGS = "INVALID_ARGS"
         const val ERROR_LAZYCAT = "LAZYCAT_ERROR"
         const val EMPTY_JSON = "{}"

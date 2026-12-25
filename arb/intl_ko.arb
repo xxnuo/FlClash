@@ -1603,5 +1603,7 @@
   "lazyCatDomains": "가로챌 도메인",
   "lazyCatCustomDomains": "사용자 지정 도메인",
   "lazyCatCustomDomainsHint": "한 줄에 하나씩 또는 쉼표로 구분하여 입력(예: corp.local, *.corp.local)",
-  "lazyCatRefresh": "박스 목록 새로고침"
+  "lazyCatRefresh": "박스 목록 새로고침",
+  "lazyCatExternalClientTitle": "다른 LazyCat 클라이언트가 실행 중입니다",
+  "lazyCatExternalClientNote": "여러 LazyCat 클라이언트를 동시에 켜면 배터리 소모가 늘고 다른 기기에 연결된 웹 세션이 로드되지 않을 수 있습니다. 하나만 켜 두는 것을 권장합니다."
 }

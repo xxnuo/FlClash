@@ -27,9 +27,10 @@ class LazyCatEntry extends StatelessWidget {
 }
 
 class LazyCatView extends ConsumerStatefulWidget {
-  const LazyCatView({super.key, this.isAndroid});
+  const LazyCatView({super.key, this.isAndroid, this.externalDetector});
 
   final bool? isAndroid;
+  final LazyCatExternalDetector? externalDetector;
 
   @override
   ConsumerState<LazyCatView> createState() => _LazyCatViewState();
@@ -37,6 +38,27 @@ class LazyCatView extends ConsumerStatefulWidget {
 
 class _LazyCatViewState extends ConsumerState<LazyCatView> {
   var _refreshing = false;
+  var _externalClient = LazyCatExternalClientSource.none;
+
+  LazyCatExternalDetector get _detector =>
+      widget.externalDetector ?? const LazyCatExternalDetector();
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_probeExternalClient());
+  }
+
+  Future<void> _probeExternalClient() async {
+    final ownProxyAddr = ref.read(lazyCatRuntimeProvider).state?.proxyAddr;
+    final detected = await _detector.detect(
+      isAndroid: widget.isAndroid ?? system.isAndroid,
+      ownProxyAddr: ownProxyAddr,
+    );
+    if (mounted && detected != _externalClient) {
+      setState(() => _externalClient = detected);
+    }
+  }
 
   Future<void> _handleRefresh() async {
     if (_refreshing) {
@@ -44,6 +66,7 @@ class _LazyCatViewState extends ConsumerState<LazyCatView> {
     }
     setState(() => _refreshing = true);
     try {
+      await _probeExternalClient();
       await globalState.safeRun(
         () => ref.read(lazyCatActionProvider.notifier).refreshBoxes(),
         silence: false,
@@ -87,7 +110,11 @@ class _LazyCatViewState extends ConsumerState<LazyCatView> {
       body: SectionsView(
         bottom: context.listInsets.margin,
         children: [
-          _StatusSection(isAndroid: widget.isAndroid),
+          _StatusSection(
+            isAndroid: widget.isAndroid,
+            externalClient: _externalClient,
+            onToggleComplete: _probeExternalClient,
+          ),
           if (isRunning) _BoxesSection(onAddBox: _handleAddBox),
           const _DomainsSection(),
         ],
@@ -97,9 +124,15 @@ class _LazyCatViewState extends ConsumerState<LazyCatView> {
 }
 
 class _StatusSection extends ConsumerWidget {
-  const _StatusSection({this.isAndroid});
+  const _StatusSection({
+    this.isAndroid,
+    this.externalClient = LazyCatExternalClientSource.none,
+    this.onToggleComplete,
+  });
 
   final bool? isAndroid;
+  final LazyCatExternalClientSource externalClient;
+  final Future<void> Function()? onToggleComplete;
 
   String _phaseLabel(LazyCatRuntimePhase phase, AppLocalizations l) {
     return switch (phase) {
@@ -174,14 +207,31 @@ class _StatusSection extends ConsumerWidget {
           selector: lazyCatSettingProvider.select((s) => s.enable),
           onChanged: (ref, value) {
             unawaited(
-              globalState.safeRun(
-                () =>
-                    ref.read(lazyCatActionProvider.notifier).setEnabled(value),
-                silence: false,
-              ),
+              globalState.safeRun(() async {
+                await ref
+                    .read(lazyCatActionProvider.notifier)
+                    .setEnabled(value);
+                if (onToggleComplete != null) {
+                  await onToggleComplete!();
+                }
+              }, silence: false),
             );
           },
         ),
+        if (externalClient != LazyCatExternalClientSource.none)
+          ListItem(
+            leading: GlyphIcon(
+              AppGlyphs.info,
+              color: context.colorScheme.warning,
+            ),
+            title: Text(
+              l.lazyCatExternalClientTitle,
+              style: AppTextStyle.body
+                  .of(context)
+                  .copyWith(color: context.colorScheme.warning),
+            ),
+            subtitle: Text(l.lazyCatExternalClientNote),
+          ),
         ListItem(
           title: Text(l.status),
           subtitle: detail == null

@@ -65,8 +65,18 @@ void main() {
     WidgetTester tester, {
     required _TestLazyCatBridge bridge,
     List<Override> overrides = const [],
-    Widget view = const LazyCatView(isAndroid: false),
+    Widget? view,
   }) async {
+    final effectiveView =
+        view ??
+        LazyCatView(
+          isAndroid: false,
+          externalDetector: LazyCatExternalDetector(
+            probeTcp: (_, _) async => false,
+            listInterfaces: () async => const [],
+            probeAndroidVpn: () async => false,
+          ),
+        );
     tester.view.physicalSize = const Size(900, 1600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -95,7 +105,7 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: TestApp(locale: const Locale('en'), child: view),
+        child: TestApp(locale: const Locale('en'), child: effectiveView),
       ),
     );
     await tester.pumpAndSettle();
@@ -389,5 +399,27 @@ void main() {
     ]);
     expect(find.text('intranet.example'), findsOneWidget);
     expect(find.text('*.lab.local'), findsOneWidget);
+  });
+
+  testWidgets('shows warning notice when another LazyCat client is detected', (
+    tester,
+  ) async {
+    final bridge = _TestLazyCatBridge();
+    await pumpView(
+      tester,
+      bridge: bridge,
+      view: LazyCatView(
+        isAndroid: false,
+        externalDetector: LazyCatExternalDetector(
+          probeTcp: (_, _) async => true,
+          listInterfaces: () async => const [],
+          probeAndroidVpn: () async => false,
+        ),
+      ),
+    );
+    final l = tester.element(find.byType(LazyCatView)).appLocalizations;
+
+    expect(find.text(l.lazyCatExternalClientTitle), findsOneWidget);
+    expect(find.text(l.lazyCatExternalClientNote), findsOneWidget);
   });
 }

@@ -5547,4 +5547,11 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get lazyCatRefresh => 'Обновить список';
+
+  @override
+  String get lazyCatExternalClientTitle => 'Запущен другой клиент LazyCat';
+
+  @override
+  String get lazyCatExternalClientNote =>
+      'Одновременная работа нескольких клиентов LazyCat увеличивает расход заряда и может вызывать ошибки загрузки веб-сессий, привязанных к другому устройству. Рекомендуется оставить включённым только один.';
 }

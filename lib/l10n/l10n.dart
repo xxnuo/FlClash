@@ -9734,6 +9734,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Refresh boxes'**
   String get lazyCatRefresh;
+
+  /// No description provided for @lazyCatExternalClientTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Another LazyCat client is running'**
+  String get lazyCatExternalClientTitle;
+
+  /// No description provided for @lazyCatExternalClientNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Running multiple LazyCat clients increases power use and may cause web sessions to fail if bound to another device. Keep only one enabled.'**
+  String get lazyCatExternalClientNote;
 }
 
 class _AppLocalizationsDelegate

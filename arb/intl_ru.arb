@@ -1603,5 +1603,7 @@
   "lazyCatDomains": "Перехватываемые домены",
   "lazyCatCustomDomains": "Пользовательские домены",
   "lazyCatCustomDomainsHint": "По одному в строке или через запятую (например, corp.local, *.corp.local)",
-  "lazyCatRefresh": "Обновить список"
+  "lazyCatRefresh": "Обновить список",
+  "lazyCatExternalClientTitle": "Запущен другой клиент LazyCat",
+  "lazyCatExternalClientNote": "Одновременная работа нескольких клиентов LazyCat увеличивает расход заряда и может вызывать ошибки загрузки веб-сессий, привязанных к другому устройству. Рекомендуется оставить включённым только один."
 }
