@@ -72,10 +72,7 @@ void main() {
       );
 
       expect(setup('v0.9.5'), 'lfc-0.9.5-windows-amd64-setup.exe');
-      expect(
-        setup('v0.9.5-pre.1'),
-        'lfc-0.9.5-pre.1-windows-amd64-setup.exe',
-      );
+      expect(setup('v0.9.5-pre.1'), 'lfc-0.9.5-pre.1-windows-amd64-setup.exe');
     });
 
     test('names a nightly by commit date and short hash', () {
@@ -122,9 +119,6 @@ void main() {
   });
 
   test('the checksum file is named by version', () {
-    expect(
-      releaseChecksumsName('0.9.4-pre.2'),
-      'lfc-0.9.4-pre.2-SHA256SUMS',
-    );
+    expect(releaseChecksumsName('0.9.4-pre.2'), 'lfc-0.9.4-pre.2-SHA256SUMS');
   });
 }

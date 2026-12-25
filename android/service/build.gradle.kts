@@ -36,7 +36,7 @@ android {
     }
 }
 
-apply(from = "lzc_bridge.gradle.kts")
+apply(from = "lzc_bridge.gradle")
 
 kotlin {
     compilerOptions {

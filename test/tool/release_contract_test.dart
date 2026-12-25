@@ -153,9 +153,7 @@ void main() {
 
     test('names each reader of a missing file', () async {
       await _writeRelease(temp.path);
-      File(
-        p.join(temp.path, 'lfc-0.9.5-windows-arm64-setup.exe'),
-      ).deleteSync();
+      File(p.join(temp.path, 'lfc-0.9.5-windows-arm64-setup.exe')).deleteSync();
 
       const missing = 'lfc-0.9.5-windows-arm64-setup.exe, which is missing';
       expect(releaseContractFailures(Directory.current.path, temp.path), [

@@ -9,20 +9,23 @@ String _read(String path) => File(path).readAsStringSync();
 YamlMap _yaml(String path) => loadYaml(_read(path)) as YamlMap;
 
 void main() {
-  test('the app keeps its brand identity and subscription UA compatibility', () {
-    expect(appName, 'lfc');
-    expect(appDisplayName, 'lfc');
-    expect(subscriptionUserAgentName, 'FlClash');
-    expect(appApplicationId, 'com.lfc');
-    expect(androidApplicationId, 'com.lfc');
-    expect(packageName, 'com.follow.clash');
-    final installer = _yaml('windows/packaging/exe/make_config.yaml');
-    expect(
-      installer['display_name'],
-      appName,
-      reason: 'the installer repoints the autostart Run value by this name',
-    );
-  });
+  test(
+    'the app keeps its brand identity and subscription UA compatibility',
+    () {
+      expect(appName, 'lfc');
+      expect(appDisplayName, 'lfc');
+      expect(subscriptionUserAgentName, 'FlClash');
+      expect(appApplicationId, 'com.lfc');
+      expect(androidApplicationId, 'com.lfc');
+      expect(packageName, 'com.follow.clash');
+      final installer = _yaml('windows/packaging/exe/make_config.yaml');
+      expect(
+        installer['display_name'],
+        appName,
+        reason: 'the installer repoints the autostart Run value by this name',
+      );
+    },
+  );
 
   test('macOS names and labels the bundle as the package', () {
     expect(
