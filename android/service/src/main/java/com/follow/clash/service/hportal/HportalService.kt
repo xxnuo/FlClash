@@ -188,24 +188,24 @@ class HportalService : Service() {
         }
     }
 
-    // Wait for the poll thread to exit its 250 ms poll window before destroying the handle.
     private fun stopLocked(): Boolean {
         val handle = activeHandle
         activeConfigJson = null
         if (handle == 0L) return true
         activeHandle = 0L
         polling.set(false)
+        val stopped = LzcBridgeJni.stop(handle) == 0
         val thread = pollThread
         pollThread = null
         if (thread != null && thread !== Thread.currentThread()) {
             runCatching { thread.join(POLL_JOIN_TIMEOUT_MS) }
         }
-        return LzcBridgeJni.stop(handle) == 0
+        return stopped
     }
 
     private companion object {
         const val EMPTY_JSON = "{}"
-        const val POLL_TIMEOUT_MS = 250
+        const val POLL_TIMEOUT_MS = 30_000
         const val POLL_JOIN_TIMEOUT_MS = 1_500L
     }
 }
