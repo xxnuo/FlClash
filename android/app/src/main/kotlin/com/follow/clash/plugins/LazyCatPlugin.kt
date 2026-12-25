@@ -7,6 +7,7 @@ import android.content.ServiceConnection
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.RemoteException
 import com.follow.clash.common.Components
 import com.follow.clash.common.GlobalState
 import com.follow.clash.service.hportal.HportalService
@@ -23,19 +24,20 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeout
 
-class LazyCatPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, EventChannel.StreamHandler {
-    private lateinit var methodChannel: MethodChannel
-    private lateinit var eventChannel: EventChannel
-    private lateinit var scope: CoroutineScope
-    private var appContext: Context? = null
-
+// Keeps the :hportal service bound across MainActivity recreations so background VPN traffic
+// stays connected until LazyCat is explicitly stopped.
+private object HportalClientHost {
     private val mainHandler = Handler(Looper.getMainLooper())
     private val bindMutex = Mutex()
+
+    @Volatile
+    private var appContext: Context? = null
 
     @Volatile
     private var boundService: IHportalService? = null
@@ -85,8 +87,129 @@ class LazyCatPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, EventChann
         }
     }
 
+    fun attachContext(context: Context) {
+        appContext = context.applicationContext
+    }
+
+    fun setEventSink(sink: EventChannel.EventSink?) {
+        eventSink = sink
+        if (sink == null) return
+        val service = boundService
+        if (service != null && service.asBinder().isBinderAlive) {
+            runCatching { service.setCallback(hportalCallback) }
+        }
+    }
+
+    suspend fun <T> withService(block: (IHportalService) -> T): T {
+        val first = ensureBound()
+        return try {
+            block(first)
+        } catch (_: RemoteException) {
+            unbindNow()
+            delay(200)
+            block(ensureBound())
+        }
+    }
+
+    suspend fun start(configJson: String): String {
+        val ctx = appContext ?: throw IllegalStateException("LazyCatPlugin is detached")
+        runCatching { ctx.startService(Intent(ctx, HportalService::class.java)) }
+        return withService { service ->
+            runCatching { service.setCallback(hportalCallback) }
+            service.start(configJson)
+        }
+    }
+
+    suspend fun stopAndUnbind(): Boolean = bindMutex.withLock {
+        val current = boundService
+        val stopped = if (current != null && current.asBinder().isBinderAlive) {
+            runCatching { current.stop() }.getOrDefault(false)
+        } else {
+            true
+        }
+        unbindNowLocked()
+        val ctx = appContext
+        if (ctx != null) {
+            runCatching { ctx.stopService(Intent(ctx, HportalService::class.java)) }
+        }
+        stopped
+    }
+
+    private suspend fun ensureBound(): IHportalService = bindMutex.withLock {
+        val current = boundService
+        if (current != null && current.asBinder().isBinderAlive) {
+            return current
+        }
+        val ctx = appContext ?: throw IllegalStateException("LazyCatPlugin is detached")
+        if (isBound) {
+            unbindNowLocked()
+        }
+        val deferred = CompletableDeferred<IHportalService>()
+        connectDeferred = deferred
+        val intent = Intent(ctx, HportalService::class.java)
+        val bound = ctx.bindService(intent, connection, Context.BIND_AUTO_CREATE)
+        if (!bound) {
+            connectDeferred = null
+            throw IllegalStateException("Failed to bind HportalService")
+        }
+        isBound = true
+        try {
+            withTimeout(BIND_TIMEOUT_MS) {
+                deferred.await()
+            }
+        } catch (error: Throwable) {
+            unbindNowLocked()
+            throw error
+        }
+    }
+
+    private fun failBinding(message: String) {
+        boundService = null
+        connectDeferred?.completeExceptionally(IllegalStateException(message))
+        connectDeferred = null
+        if (isBound) {
+            isBound = false
+            val ctx = appContext ?: return
+            runCatching { ctx.unbindService(connection) }
+        }
+    }
+
+    private suspend fun unbindNow() = bindMutex.withLock {
+        unbindNowLocked()
+    }
+
+    private fun unbindNowLocked() {
+        val service = boundService
+        boundService = null
+        runCatching { service?.setCallback(null) }
+        connectDeferred?.cancel(CancellationException("HportalService unbound"))
+        connectDeferred = null
+        if (!isBound) return
+        isBound = false
+        val ctx = appContext ?: return
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            runCatching { ctx.unbindService(connection) }
+                .onFailure { GlobalState.log("Unable to unbind HportalService: $it") }
+        } else {
+            mainHandler.post {
+                runCatching { ctx.unbindService(connection) }
+                    .onFailure { GlobalState.log("Unable to unbind HportalService: $it") }
+            }
+        }
+    }
+
+    private const val BIND_TIMEOUT_MS = 10_000L
+}
+
+class LazyCatPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, EventChannel.StreamHandler {
+    private lateinit var methodChannel: MethodChannel
+    private lateinit var eventChannel: EventChannel
+    private lateinit var scope: CoroutineScope
+
+    private val mainHandler = Handler(Looper.getMainLooper())
+
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
-        appContext = binding.applicationContext
+        HportalClientHost.attachContext(binding.applicationContext)
         scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         methodChannel = MethodChannel(binding.binaryMessenger, METHOD_CHANNEL)
         methodChannel.setMethodCallHandler(this)
@@ -97,30 +220,22 @@ class LazyCatPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, EventChann
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         methodChannel.setMethodCallHandler(null)
         eventChannel.setStreamHandler(null)
-        eventSink = null
+        HportalClientHost.setEventSink(null)
         scope.cancel()
-        unbindNow()
-        appContext = null
     }
 
     override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
-        eventSink = events
-        val service = boundService
-        if (service != null && service.asBinder().isBinderAlive) {
-            scope.launch {
-                runCatching { service.setCallback(hportalCallback) }
-            }
-        }
+        HportalClientHost.setEventSink(events)
     }
 
     override fun onCancel(arguments: Any?) {
-        eventSink = null
+        HportalClientHost.setEventSink(null)
     }
 
     override fun onMethodCall(call: MethodCall, result: Result) {
         when (call.method) {
             "isAvailable" -> launchCall(result) {
-                ensureBound().isAvailable
+                HportalClientHost.withService { it.isAvailable }
             }
 
             "start" -> {
@@ -130,20 +245,20 @@ class LazyCatPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, EventChann
                     return
                 }
                 launchCall(result) {
-                    ensureBound().start(configJson)
+                    HportalClientHost.start(configJson)
                 }
             }
 
             "stop" -> launchCall(result) {
-                stopAndUnbind()
+                HportalClientHost.stopAndUnbind()
             }
 
             "getState" -> launchCall(result) {
-                ensureBound().state
+                HportalClientHost.withService { it.state }
             }
 
             "dispatchNetworkChanged" -> launchCall(result) {
-                ensureBound().dispatchNetworkChanged()
+                HportalClientHost.withService { it.dispatchNetworkChanged() }
             }
 
             "callShellApi" -> {
@@ -155,7 +270,7 @@ class LazyCatPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, EventChann
                 val reqJson = call.argument<String>("reqJson") ?: EMPTY_JSON
                 val timeoutMs = call.argument<Number>("timeoutMs")?.toInt() ?: DEFAULT_TIMEOUT_MS
                 launchCall(result) {
-                    ensureBound().callShellApi(method, reqJson, timeoutMs)
+                    HportalClientHost.withService { it.callShellApi(method, reqJson, timeoutMs) }
                 }
             }
 
@@ -167,7 +282,7 @@ class LazyCatPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, EventChann
                 }
                 val reqJson = call.argument<String>("reqJson") ?: EMPTY_JSON
                 launchCall(result) {
-                    ensureBound().subscribeStream(method, reqJson)
+                    HportalClientHost.withService { it.subscribeStream(method, reqJson) }
                 }
             }
 
@@ -178,7 +293,7 @@ class LazyCatPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, EventChann
                     return
                 }
                 launchCall(result) {
-                    ensureBound().cancelStream(streamId)
+                    HportalClientHost.withService { it.cancelStream(streamId) }
                 }
             }
 
@@ -190,7 +305,7 @@ class LazyCatPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, EventChann
                 }
                 val resultJson = call.argument<String>("resultJson") ?: EMPTY_JSON
                 launchCall(result) {
-                    ensureBound().resolveEvent(eventId, resultJson)
+                    HportalClientHost.withService { it.resolveEvent(eventId, resultJson) }
                 }
             }
 
@@ -202,7 +317,7 @@ class LazyCatPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, EventChann
                 }
                 val errJson = call.argument<String>("errJson") ?: EMPTY_JSON
                 launchCall(result) {
-                    ensureBound().rejectEvent(eventId, errJson)
+                    HportalClientHost.withService { it.rejectEvent(eventId, errJson) }
                 }
             }
 
@@ -223,76 +338,6 @@ class LazyCatPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, EventChann
         }
     }
 
-    private suspend fun ensureBound(): IHportalService = bindMutex.withLock {
-        val current = boundService
-        if (current != null && current.asBinder().isBinderAlive) {
-            return current
-        }
-        val ctx = appContext ?: throw IllegalStateException("LazyCatPlugin is detached")
-        if (isBound) {
-            unbindNow()
-        }
-        val deferred = CompletableDeferred<IHportalService>()
-        connectDeferred = deferred
-        val intent = Intent(ctx, HportalService::class.java)
-        val bound = ctx.bindService(intent, connection, Context.BIND_AUTO_CREATE)
-        if (!bound) {
-            connectDeferred = null
-            throw IllegalStateException("Failed to bind HportalService")
-        }
-        isBound = true
-        try {
-            withTimeout(BIND_TIMEOUT_MS) {
-                deferred.await()
-            }
-        } catch (error: Throwable) {
-            unbindNow()
-            throw error
-        }
-    }
-
-    private suspend fun stopAndUnbind(): Boolean = bindMutex.withLock {
-        val current = boundService
-        val stopped = if (current != null && current.asBinder().isBinderAlive) {
-            runCatching { current.stop() }.getOrDefault(false)
-        } else {
-            true
-        }
-        unbindNow()
-        stopped
-    }
-
-    private fun failBinding(message: String) {
-        boundService = null
-        connectDeferred?.completeExceptionally(IllegalStateException(message))
-        connectDeferred = null
-        if (isBound) {
-            isBound = false
-            val ctx = appContext ?: return
-            runCatching { ctx.unbindService(connection) }
-        }
-    }
-
-    private fun unbindNow() {
-        val service = boundService
-        boundService = null
-        runCatching { service?.setCallback(null) }
-        connectDeferred?.cancel(CancellationException("HportalService unbound"))
-        connectDeferred = null
-        if (!isBound) return
-        isBound = false
-        val ctx = appContext ?: return
-        if (Looper.myLooper() == Looper.getMainLooper()) {
-            runCatching { ctx.unbindService(connection) }
-                .onFailure { GlobalState.log("Unable to unbind HportalService: $it") }
-        } else {
-            mainHandler.post {
-                runCatching { ctx.unbindService(connection) }
-                    .onFailure { GlobalState.log("Unable to unbind HportalService: $it") }
-            }
-        }
-    }
-
     private companion object {
         const val METHOD_CHANNEL = "${Components.PACKAGE_NAME}/lazycat"
         const val EVENT_CHANNEL = "${Components.PACKAGE_NAME}/lazycat_events"
@@ -300,6 +345,5 @@ class LazyCatPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, EventChann
         const val ERROR_LAZYCAT = "LAZYCAT_ERROR"
         const val EMPTY_JSON = "{}"
         const val DEFAULT_TIMEOUT_MS = 15_000
-        const val BIND_TIMEOUT_MS = 10_000L
     }
 }

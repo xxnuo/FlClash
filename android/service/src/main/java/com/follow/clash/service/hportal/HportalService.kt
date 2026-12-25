@@ -3,16 +3,26 @@ package com.follow.clash.service.hportal
 import android.app.Service
 import android.content.Intent
 import android.os.DeadObjectException
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
+import android.os.Process
 import com.follow.clash.common.GlobalState
 import java.util.concurrent.atomic.AtomicBoolean
 
 class HportalService : Service() {
     private val lifecycleLock = Any()
     private val polling = AtomicBoolean(false)
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     @Volatile
     private var activeHandle: Long = 0L
+
+    @Volatile
+    private var activeConfigJson: String? = null
+
+    @Volatile
+    private var startedInProcess = false
 
     @Volatile
     private var pollThread: Thread? = null
@@ -24,8 +34,13 @@ class HportalService : Service() {
         override fun isAvailable(): Boolean = LzcBridgeJni.isAvailable()
 
         override fun start(configJson: String?): String = synchronized(lifecycleLock) {
+            val normalized = configJson.orEmpty()
+            val existing = activeHandle
+            if (existing != 0L && activeConfigJson == normalized) {
+                return@synchronized LzcBridgeJni.getState(existing) ?: EMPTY_JSON
+            }
             stopLocked()
-            val handle = LzcBridgeJni.start(configJson.orEmpty())
+            val handle = LzcBridgeJni.start(normalized)
             val state = try {
                 LzcBridgeJni.getState(handle) ?: EMPTY_JSON
             } catch (error: Throwable) {
@@ -33,12 +48,18 @@ class HportalService : Service() {
                 throw error
             }
             activeHandle = handle
+            activeConfigJson = normalized
+            startedInProcess = true
             startPollingLocked(handle)
             state
         }
 
-        override fun stop(): Boolean = synchronized(lifecycleLock) {
-            stopLocked()
+        override fun stop(): Boolean {
+            val stopped = synchronized(lifecycleLock) {
+                stopLocked()
+            }
+            stopSelf()
+            return stopped
         }
 
         override fun getState(): String {
@@ -102,6 +123,8 @@ class HportalService : Service() {
         }
     }
 
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_NOT_STICKY
+
     override fun onBind(intent: Intent?): IBinder = binder
 
     override fun onDestroy() {
@@ -112,6 +135,10 @@ class HportalService : Service() {
             }
         } finally {
             super.onDestroy()
+            // Exit the isolated :hportal process after stop so the next start gets a clean Go runtime.
+            if (startedInProcess) {
+                mainHandler.post { Process.killProcess(Process.myPid()) }
+            }
         }
     }
 
@@ -164,6 +191,7 @@ class HportalService : Service() {
     // Wait for the poll thread to exit its 250 ms poll window before destroying the handle.
     private fun stopLocked(): Boolean {
         val handle = activeHandle
+        activeConfigJson = null
         if (handle == 0L) return true
         activeHandle = 0L
         polling.set(false)
