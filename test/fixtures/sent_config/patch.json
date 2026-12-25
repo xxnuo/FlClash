@@ -44,6 +44,6 @@
       "heiyu.space",
       "*.heiyu.space"
     ],
-    "bypass-executable": "/usr/bin/lzc-sidecar"
+    "bypass-executable": "/usr/bin/lzc-bridge"
   }
 }

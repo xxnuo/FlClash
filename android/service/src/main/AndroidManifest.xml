@@ -29,7 +29,7 @@
         <service
             android:name=".hportal.HportalService"
             android:exported="false"
-            android:process=":hportal" />
+            android:process=":lzc_bridge" />
 
         <provider
             android:name=".FilesProvider"

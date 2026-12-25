@@ -16,7 +16,7 @@ void main() {
 
   tearDown(() => root.deleteSync(recursive: true));
 
-  String createSidecar(String relativeDir, {String name = 'lzc-sidecar'}) {
+  String createSidecar(String relativeDir, {String name = 'lzc-bridge'}) {
     final file = File(p.join(root.path, relativeDir, name))
       ..createSync(recursive: true)
       ..writeAsStringSync('binary');
@@ -64,7 +64,7 @@ void main() {
       );
 
       Directory(
-        p.join(root.path, 'linux-x64', 'lzc-sidecar'),
+        p.join(root.path, 'linux-x64', 'lzc-bridge'),
       ).createSync(recursive: true);
       expect(
         resolveOptionalLazyCatSidecar(linuxX64, {
@@ -77,9 +77,9 @@ void main() {
     test('resolves Linux and Windows sidecars by target key and extension', () {
       final lx64 = createSidecar('linux-x64');
       final larm64 = createSidecar('linux-arm64');
-      final wx64 = createSidecar('windows-x64', name: 'lzc-sidecar.exe');
-      final warm64 = createSidecar('windows-arm64', name: 'lzc-sidecar.exe');
-      createSidecar('windows-x64', name: 'lzc-sidecar');
+      final wx64 = createSidecar('windows-x64', name: 'lzc-bridge.exe');
+      final warm64 = createSidecar('windows-arm64', name: 'lzc-bridge.exe');
+      createSidecar('windows-x64', name: 'lzc-bridge');
 
       final env = {'LZC_BRIDGE_DIST_DIR': root.path};
       expect(resolveOptionalLazyCatSidecar(linuxX64, env), lx64);
@@ -109,7 +109,7 @@ void main() {
       );
     });
 
-    test('prefers macos/lzc-sidecar on macOS across architectures', () {
+    test('prefers macos/lzc-bridge on macOS across architectures', () {
       final universal = createSidecar('macos');
       createSidecar('macos-arm64');
       createSidecar('macos-x64');

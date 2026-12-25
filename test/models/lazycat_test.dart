@@ -52,7 +52,7 @@ void main() {
         username: 'u',
         password: 'p',
         domains: ['heiyu.space', '*.heiyu.space'],
-        bypassExecutable: '/usr/bin/lzc-sidecar',
+        bypassExecutable: '/usr/bin/lzc-bridge',
       );
       expect(full.toJson(), {
         'enable': true,
@@ -60,7 +60,7 @@ void main() {
         'username': 'u',
         'password': 'p',
         'domains': ['heiyu.space', '*.heiyu.space'],
-        'bypass-executable': '/usr/bin/lzc-sidecar',
+        'bypass-executable': '/usr/bin/lzc-bridge',
       });
       expect(
         const ConfigPatch(lazycat: full).toJson()['lazycat'],

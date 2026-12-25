@@ -146,7 +146,7 @@ LazyCatPatchArg _lazycat(String os) => LazyCatPatchArg(
   username: 'u',
   password: 'p',
   domains: const ['heiyu.space', '*.heiyu.space'],
-  bypassExecutable: os == 'android' ? '' : '/usr/bin/lzc-sidecar',
+  bypassExecutable: os == 'android' ? '' : '/usr/bin/lzc-bridge',
 );
 
 PatchInputs _inputs(String os) => PatchInputs(

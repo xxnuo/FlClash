@@ -155,7 +155,7 @@ void main() {
         );
         expect(
           patch.bypassExecutable,
-          system.isDesktop ? '/opt/flclash/lzc-sidecar' : '',
+          system.isDesktop ? '/opt/flclash/lzc-bridge' : '',
         );
       },
     );

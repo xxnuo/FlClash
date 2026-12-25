@@ -30,7 +30,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeout
 
-// Keeps the :hportal service bound across MainActivity recreations so background VPN traffic
+// Keeps the :lzc_bridge service bound across MainActivity recreations so background VPN traffic
 // stays connected until LazyCat is explicitly stopped.
 private object HportalClientHost {
     private val mainHandler = Handler(Looper.getMainLooper())

@@ -135,7 +135,7 @@ class FakeLazyCatBridge implements LazyCatBridge {
   onShellApi;
 
   @override
-  String? get executablePath => '/opt/flclash/lzc-sidecar';
+  String? get executablePath => '/opt/flclash/lzc-bridge';
 
   @override
   Stream<LazyCatBridgeEvent> get events => eventsCtrl.stream;

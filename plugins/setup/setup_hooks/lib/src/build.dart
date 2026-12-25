@@ -14,7 +14,7 @@ import 'target.dart';
 
 final _log = Logger('setup_hooks');
 
-const lazyCatSidecarName = 'lzc-sidecar';
+const lazyCatSidecarName = 'lzc-bridge';
 const lazyCatBridgeDistDirEnv = 'LZC_BRIDGE_DIST_DIR';
 
 String? resolveOptionalLazyCatSidecar(

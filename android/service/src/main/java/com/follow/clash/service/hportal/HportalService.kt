@@ -135,7 +135,7 @@ class HportalService : Service() {
             }
         } finally {
             super.onDestroy()
-            // Exit the isolated :hportal process after stop so the next start gets a clean Go runtime.
+            // Exit the isolated :lzc_bridge process after stop so the next start gets a clean Go runtime.
             if (startedInProcess) {
                 mainHandler.post { Process.killProcess(Process.myPid()) }
             }

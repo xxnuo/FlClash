@@ -15,22 +15,22 @@ void main() {
   group('resolveLazyCatSidecarPath and collectLazyCatDomains', () {
     test('resolves sidecar by priority across POSIX and Windows', () {
       final existing = {
-        '/custom/lzc-sidecar',
-        '/app/bin/lzc-sidecar',
-        '/dist/linux/lzc-sidecar',
-        r'C:\dist\windows\lzc-sidecar.exe',
+        '/custom/lzc-bridge',
+        '/app/bin/lzc-bridge',
+        '/dist/linux/lzc-bridge',
+        r'C:\dist\windows\lzc-bridge.exe',
       };
       expect(
         resolveLazyCatSidecarPath(
           environment: const {
-            'FLCLASH_LAZYCAT_SIDECAR': '/custom/lzc-sidecar',
+            'FLCLASH_LZC_BRIDGE': '/custom/lzc-bridge',
             'LZC_BRIDGE_DIST_DIR': '/dist',
           },
           resolvedExecutable: '/app/bin/flclash',
           operatingSystem: 'linux',
           fileExists: existing.contains,
         ),
-        '/custom/lzc-sidecar',
+        '/custom/lzc-bridge',
       );
       expect(
         resolveLazyCatSidecarPath(
@@ -39,7 +39,7 @@ void main() {
           operatingSystem: 'linux',
           fileExists: existing.contains,
         ),
-        '/app/bin/lzc-sidecar',
+        '/app/bin/lzc-bridge',
       );
       expect(
         resolveLazyCatSidecarPath(
@@ -48,7 +48,7 @@ void main() {
           operatingSystem: 'windows',
           fileExists: existing.contains,
         ),
-        r'C:\dist\windows\lzc-sidecar.exe',
+        r'C:\dist\windows\lzc-bridge.exe',
       );
       expect(
         resolveLazyCatSidecarPath(
@@ -148,7 +148,7 @@ void main() {
       );
 
       final bridge = DesktopLazyCatBridge(
-        sidecarPath: '/fake/lzc-sidecar',
+        sidecarPath: '/fake/lzc-bridge',
         fileExists: (_) => true,
         isPosix: true,
         chmod0700: (path) async => chmodPaths.add(path),
@@ -233,7 +233,7 @@ void main() {
         },
       );
       final b1 = DesktopLazyCatBridge(
-        sidecarPath: '/fake/lzc-sidecar',
+        sidecarPath: '/fake/lzc-bridge',
         fileExists: (_) => true,
         isPosix: false,
         stopGraceTimeout: const Duration(milliseconds: 20),
@@ -262,7 +262,7 @@ void main() {
         },
       );
       final b2 = DesktopLazyCatBridge(
-        sidecarPath: '/fake/lzc-sidecar',
+        sidecarPath: '/fake/lzc-bridge',
         fileExists: (_) => true,
         isPosix: false,
         startProcess: (e, a, {workingDirectory, environment}) async => crash,

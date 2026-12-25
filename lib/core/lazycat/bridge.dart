@@ -59,9 +59,9 @@ String? resolveLazyCatSidecarPath({
     style: isWindows ? p.Style.windows : p.Style.posix,
   );
   final exists = fileExists ?? (String path) => File(path).existsSync();
-  final binaryName = isWindows ? 'lzc-sidecar.exe' : 'lzc-sidecar';
+  final binaryName = isWindows ? 'lzc-bridge.exe' : 'lzc-bridge';
 
-  final explicitPath = env['FLCLASH_LAZYCAT_SIDECAR']?.trim() ?? '';
+  final explicitPath = env['FLCLASH_LZC_BRIDGE']?.trim() ?? '';
   if (explicitPath.isNotEmpty && exists(explicitPath)) {
     return explicitPath;
   }
