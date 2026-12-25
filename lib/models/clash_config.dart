@@ -39,6 +39,8 @@ const congestionControllers = [defaultCongestionController, 'reno', 'bbr'];
 const defaultDnsHijack = ['any:53'];
 const defaultTunUdpTimeout = 300;
 
+const lazyCatVirtualIpv6Cidr = 'fc03:1136:3800::/40';
+
 const privateRouteAddress = [
   '0.0.0.0/8',
   '10.0.0.0/8',
@@ -1493,12 +1495,20 @@ extension TunExt on Tun {
 
   Future<List<String>> vpnRouteAddress({
     required bool bypassPrivateRoute,
+    List<String> alwaysInclude = const [],
   }) async {
     final excluded = excludedRoutes(bypassPrivateRoute: bypassPrivateRoute);
     if (routeAddress.isEmpty && excluded.isEmpty) {
       return const ['0.0.0.0/0', '::/0'];
     }
-    return subtractCidrsTask(routeAddress, excluded, wholeWhenEmpty: true);
+    final effectiveExcluded = alwaysInclude.isNotEmpty && excluded.isNotEmpty
+        ? await subtractCidrsTask(excluded, alwaysInclude)
+        : excluded;
+    return subtractCidrsTask(
+      routeAddress,
+      effectiveExcluded,
+      wholeWhenEmpty: true,
+    );
   }
 
   Map<String, Object?> get coreJson => {

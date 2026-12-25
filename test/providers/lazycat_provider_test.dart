@@ -392,6 +392,22 @@ void main() {
         expect((lazycatPatch['value'] as Map)['proxy-addr'], '127.0.0.1:18080');
       },
     );
+
+    test(
+      'vpnRouteAddress carves out fc03:1136:3800::/40 when LazyCat is enabled',
+      () async {
+        final routesWithBypassOff = await const Tun().vpnRouteAddress(
+          bypassPrivateRoute: true,
+        );
+        final routesWithLazyCat = await const Tun().vpnRouteAddress(
+          bypassPrivateRoute: true,
+          alwaysInclude: const [lazyCatVirtualIpv6Cidr],
+        );
+        expect(routesWithBypassOff, isNot(contains(lazyCatVirtualIpv6Cidr)));
+        expect(routesWithLazyCat, contains(lazyCatVirtualIpv6Cidr));
+        expect(routesWithLazyCat, isNot(contains('fc00::/7')));
+      },
+    );
   });
 }
 

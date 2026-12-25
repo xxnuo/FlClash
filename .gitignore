@@ -82,4 +82,3 @@ devtools_options.yaml
 /coverage/lcov.info
 
 /.tmp
-/plugins/rust_api/rust/target
