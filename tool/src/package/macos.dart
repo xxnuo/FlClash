@@ -67,11 +67,26 @@ TargetPlan planDmg(PackageContext context) {
         'copy the .app from $macosProductsPath into $stage and write $spec',
         () async {
           await recreateDirectory(stage);
-          await Command('cp', [
-            '-RH',
-            macosAppPath(context),
-            stage,
-          ]).run(verbose: false);
+          final appPath = macosAppPath(context);
+          await Command('cp', ['-RH', appPath, stage]).run(verbose: false);
+          final sidecar = File(context.path('$macosProductsPath/lzc-bridge'));
+          if (sidecar.existsSync()) {
+            final dest = p.join(
+              stage,
+              p.basename(appPath),
+              'Contents',
+              'MacOS',
+              'lzc-bridge',
+            );
+            sidecar.copySync(dest);
+            await Command('chmod', ['+x', dest]).run(verbose: false);
+            await Command('codesign', [
+              '--force',
+              '--sign',
+              '-',
+              dest,
+            ]).run(verbose: false);
+          }
           File(spec).writeAsStringSync(jsonEncode(config));
           final previous = File(output);
           if (previous.existsSync()) previous.deleteSync();

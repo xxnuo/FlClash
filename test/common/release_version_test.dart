@@ -49,12 +49,14 @@ void main() {
       );
     });
 
-    test('publishes only a release and a numbered pre', () {
+    test('publishes a release, a numeric revision, and a numbered pre', () {
       expect(_v('v1.2.0').isPublished, isTrue);
+      expect(_v('v1.2.0-1').isPublished, isTrue);
       expect(_v('v1.2.0-pre.1').isPublished, isTrue);
       expect(_v('v1.2.0-pre.1+2').isPublished, isTrue);
       for (final tag in [
         'v1.2.0+1',
+        'v1.2.0-1+1',
         'v1.2.0-rs.1',
         'v1.2.0-rs.1+2',
         'v1.2.0-pre',
@@ -66,7 +68,11 @@ void main() {
         expect(_v(tag).isPublished, isFalse, reason: tag);
       }
       expect(_v('v1.2.0-pre.1').isPrerelease, isTrue);
+      expect(_v('v1.2.0-1').isPrerelease, isFalse);
+      expect(_v('v1.2.0-1').isRevision, isTrue);
       expect(_v('v1.2.0').isPrerelease, isFalse);
+      expect(_v('v0.9.7-2'), greaterThan(_v('v0.9.7-1')));
+      expect(_v('v0.9.8-1'), greaterThan(_v('v0.9.7-2')));
     });
 
     test('accepts a version without the v and rejects what is no tag', () {
