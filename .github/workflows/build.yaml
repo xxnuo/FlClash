@@ -130,7 +130,7 @@ jobs:
             os: windows-2022
             flutter-channel: master
           - platform: macos
-            os: macos-15
+            os: macos-15-intel
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -428,6 +428,7 @@ jobs:
     needs: version
     runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
         include:
           - platform: android
@@ -440,10 +441,10 @@ jobs:
             os: ubuntu-22.04
             arch: amd64
           - platform: macos
-            os: macos-15
+            os: macos-15-intel
             arch: amd64
           - platform: macos
-            os: macos-15
+            os: macos-15-intel
             arch: arm64
           - platform: windows
             os: windows-11-arm
