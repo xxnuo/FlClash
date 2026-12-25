@@ -607,11 +607,13 @@ jobs:
           case "$PLATFORM" in
             android)
               for apk in dist/*.apk; do
-                unzip -l "$apk" | grep -q 'liblzc_bridge\.so' || { echo "::error::Missing liblzc_bridge.so in $apk"; exit 1; }
+                list="$(unzip -l "$apk")"
+                grep -q 'liblzc_bridge\.so' <<< "$list" || { echo "::error::Missing liblzc_bridge.so in $apk"; exit 1; }
               done
               ;;
             linux)
-              dpkg-deb -c dist/*.deb | grep -q '/opt/FlClash/lzc-bridge$' || { echo "::error::Missing lzc-bridge in deb"; exit 1; }
+              list="$(dpkg-deb -c dist/*.deb)"
+              grep -q '/opt/FlClash/lzc-bridge$' <<< "$list" || { echo "::error::Missing lzc-bridge in deb"; exit 1; }
               ;;
             windows)
               pwsh -NoProfile -Command '
