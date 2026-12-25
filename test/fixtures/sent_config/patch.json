@@ -44,6 +44,9 @@
       "heiyu.space",
       "*.heiyu.space"
     ],
+    "cidrs": [
+      "fc03:1136:3800::/40"
+    ],
     "bypass-executable": "/usr/bin/lzc-bridge"
   }
 }

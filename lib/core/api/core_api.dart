@@ -2,11 +2,12 @@ import 'dart:async';
 
 import 'package:collection/collection.dart';
 import 'package:fl_clash/common/recipe.dart';
+import 'package:fl_clash/core/lazycat/patch.dart';
 import 'package:fl_clash/enum/enum.dart';
 
 import 'dto.dart';
 
-export 'package:fl_clash/common/recipe.dart' show LazyCatPatchArg;
+export 'package:fl_clash/core/lazycat/patch.dart' show LazyCatPatchArg;
 
 sealed class ApplyProfile {
   const ApplyProfile();

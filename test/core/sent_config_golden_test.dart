@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/core/api/mapping.dart';
+import 'package:fl_clash/core/lazycat/patch.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -146,6 +147,7 @@ LazyCatPatchArg _lazycat(String os) => LazyCatPatchArg(
   username: 'u',
   password: 'p',
   domains: const ['heiyu.space', '*.heiyu.space'],
+  cidrs: const ['fc03:1136:3800::/40'],
   bypassExecutable: os == 'android' ? '' : '/usr/bin/lzc-bridge',
 );
 
@@ -153,7 +155,7 @@ PatchInputs _inputs(String os) => PatchInputs(
   patchConfig: _patch,
   overrides: _overrides,
   tailscale: const Tailscale(enable: true, hostname: 'device'),
-  lazycat: _lazycat(os),
+  extraEntries: lazycatPatchEntries(_lazycat(os)),
   bypassPrivateRoute: true,
   appendSystemDns: true,
   os: os,

@@ -622,11 +622,17 @@ _LazyCat _$LazyCatFromJson(Map<String, dynamic> json) => _LazyCat(
           ?.map((e) => e as String)
           .toList() ??
       const [],
+  customAddresses:
+      (json['customAddresses'] as List<dynamic>?)
+          ?.map((e) => e as String)
+          .toList() ??
+      const [],
 );
 
 Map<String, dynamic> _$LazyCatToJson(_LazyCat instance) => <String, dynamic>{
   'enable': instance.enable,
   'customDomains': instance.customDomains,
+  'customAddresses': instance.customAddresses,
 };
 
 _Config _$ConfigFromJson(Map<String, dynamic> json) => _Config(

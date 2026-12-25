@@ -313,9 +313,16 @@ Future<List<String>> vpnRouteAddress(Ref ref) async {
   final bypassPrivateRoute = ref.watch(
     networkSettingProvider.select((state) => state.bypassPrivateRoute),
   );
-  final lazyCatEnabled = ref.watch(
-    lazyCatSettingProvider.select((state) => state.enable),
-  );
+  final lazyCatSetting = ref.watch(lazyCatSettingProvider);
+  final lazyCatBoxes = lazyCatSetting.enable
+      ? ref.watch(lazyCatRuntimeProvider.select((state) => state.boxes))
+      : const <LazyCatBoxInfo>[];
+  final lazyCatCidrs = lazyCatSetting.enable
+      ? collectLazyCatAddresses(
+          lazyCatBoxes,
+          extraAddresses: lazyCatSetting.customAddresses,
+        )
+      : const <String>[];
   final network = await modules;
   final edit = network.routeExcludeAddress;
   final replacement = edit?.replacement;
@@ -330,9 +337,7 @@ Future<List<String>> vpnRouteAddress(Ref ref) async {
       )
       .vpnRouteAddress(
         bypassPrivateRoute: replacement == null && bypassPrivateRoute,
-        alwaysInclude: lazyCatEnabled
-            ? const [lazyCatVirtualIpv6Cidr]
-            : const [],
+        alwaysInclude: lazyCatCidrs,
       );
 }
 

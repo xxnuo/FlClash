@@ -705,6 +705,7 @@ abstract class LazyCat with _$LazyCat {
   const factory LazyCat({
     @Default(false) bool enable,
     @Default([]) List<String> customDomains,
+    @Default([]) List<String> customAddresses,
   }) = _LazyCat;
 
   factory LazyCat.fromJson(Map<String, Object?> json) =>

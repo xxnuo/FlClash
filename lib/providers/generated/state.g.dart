@@ -861,7 +861,7 @@ final class VpnRouteAddressProvider
   }
 }
 
-String _$vpnRouteAddressHash() => r'7df6ed4cb8206e3f69d62905988a88bf7933e3e5';
+String _$vpnRouteAddressHash() => r'e58f763f8023d04ba50e12638731af77f888f543';
 
 @ProviderFor(vpnOptions)
 final vpnOptionsProvider = VpnOptionsProvider._();
@@ -899,7 +899,7 @@ final class VpnOptionsProvider
   }
 }
 
-String _$vpnOptionsHash() => r'57fb0f97dcd56f874c0ee013233f9e27c603e2ec';
+String _$vpnOptionsHash() => r'a4a442187596d1910a37237a69f4da0a4c54a332';
 
 @ProviderFor(AccessControlState)
 final accessControlStateProvider = AccessControlStateProvider._();

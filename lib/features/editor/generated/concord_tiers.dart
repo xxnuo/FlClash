@@ -216,6 +216,7 @@ const concordKeyTiers = <String, Map<String, ConcordTier>>{
     'username': ConcordTier.t1,
     'password': ConcordTier.t1,
     'domains': ConcordTier.t1,
+    'cidrs': ConcordTier.t1,
     'bypass-executable': ConcordTier.t1,
   },
   'geox-url': {

@@ -57,6 +57,10 @@ LazyCatPatchArg lazyCatPatchArg(Ref ref) {
     snapshot.boxes,
     extraDomains: [...snapshot.domains, ...setting.customDomains],
   );
+  final cidrs = collectLazyCatAddresses(
+    snapshot.boxes,
+    extraAddresses: setting.customAddresses,
+  );
   final bypassExecutable = system.isDesktop
       ? (snapshot.bypassExecutable ?? '')
       : '';
@@ -66,6 +70,7 @@ LazyCatPatchArg lazyCatPatchArg(Ref ref) {
     username: bridgeState!.proxyUser,
     password: bridgeState.proxyPass,
     domains: domains,
+    cidrs: cidrs,
     bypassExecutable: bypassExecutable,
   );
 }
@@ -122,7 +127,7 @@ class LazyCatAction extends _$LazyCatAction {
     final configDir = p.join(await appPath.homeDirPath, 'lazycat');
     final config = LazyCatStartConfig(
       appConfigDir: configDir,
-      clientClass: system.isAndroid ? 'flclash-android' : 'flclash',
+      clientClass: system.isAndroid ? 'lfc-android' : 'lfc',
     );
     try {
       await manager.start(config);
@@ -151,6 +156,37 @@ class LazyCatAction extends _$LazyCatAction {
         .read(lazyCatSettingProvider.notifier)
         .update((state) => state.copyWith(customDomains: normalized));
     await syncToCore();
+  }
+
+  Future<void> setCustomTargets({
+    required List<String> domains,
+    required List<String> addresses,
+  }) async {
+    final normalizedDomains = [
+      for (final item in domains)
+        if (item.trim().isNotEmpty) item.trim(),
+    ];
+    final seenAddresses = <String>{};
+    final normalizedAddresses = <String>[];
+    for (final item in addresses) {
+      final normalized = normalizeLazyCatAddress(item);
+      if (normalized.isNotEmpty && seenAddresses.add(normalized)) {
+        normalizedAddresses.add(normalized);
+      }
+    }
+    ref
+        .read(lazyCatSettingProvider.notifier)
+        .update(
+          (state) => state.copyWith(
+            customDomains: normalizedDomains,
+            customAddresses: normalizedAddresses,
+          ),
+        );
+    await syncToCore();
+  }
+
+  Future<String> loadBoxLogs(LazyCatBoxInfo box) {
+    return _requireManager().readBoxDiagnosticLogs(box);
   }
 
   Future<void> syncToCore({bool force = false}) async {

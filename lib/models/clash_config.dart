@@ -1504,11 +1504,15 @@ extension TunExt on Tun {
     final effectiveExcluded = alwaysInclude.isNotEmpty && excluded.isNotEmpty
         ? await subtractCidrsTask(excluded, alwaysInclude)
         : excluded;
-    return subtractCidrsTask(
+    final routes = await subtractCidrsTask(
       routeAddress,
       effectiveExcluded,
       wholeWhenEmpty: true,
     );
+    if (routeAddress.isEmpty || alwaysInclude.isEmpty) {
+      return routes;
+    }
+    return subtractCidrsTask([...routes, ...alwaysInclude], const []);
   }
 
   Map<String, Object?> get coreJson => {

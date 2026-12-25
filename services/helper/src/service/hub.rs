@@ -653,10 +653,9 @@ mod tests {
     use std::io;
 
     #[cfg(not(target_os = "linux"))]
-    const ALLOWED_CORE_ADDRESS: &str = r"\\.\pipe\FlClashCore_0123456789abcdef0123456789abcdef";
+    const ALLOWED_CORE_ADDRESS: &str = r"\\.\pipe\LfcCore_0123456789abcdef0123456789abcdef";
     #[cfg(target_os = "linux")]
-    const ALLOWED_CORE_ADDRESS: &str =
-        "/run/user/1000/FlClash/0123456789abcdef0123456789abcdef.sock";
+    const ALLOWED_CORE_ADDRESS: &str = "/run/user/1000/lfc/0123456789abcdef0123456789abcdef.sock";
 
     async fn response_bytes(response: HttpResponse) -> Bytes {
         response.into_body().collect().await.unwrap().to_bytes()
@@ -684,7 +683,7 @@ mod tests {
 
     #[tokio::test]
     async fn ping_returns_running_helper_path_for_verified_core() {
-        let response = ping_response(Ok(PathBuf::from("FlClashHelperService.exe")));
+        let response = ping_response(Ok(PathBuf::from("LfcHelperService.exe")));
 
         assert_eq!(response.status(), StatusCode::OK);
         assert_eq!(
@@ -693,7 +692,7 @@ mod tests {
         );
         assert_eq!(
             response_bytes(response).await,
-            Bytes::from_static(b"FlClashHelperService.exe")
+            Bytes::from_static(b"LfcHelperService.exe")
         );
     }
 
@@ -933,9 +932,9 @@ mod tests {
             let dir = {
                 let run_dir = PathBuf::from(format!("/run/user/{uid}"));
                 if run_dir.is_dir() {
-                    run_dir.join("FlClash")
+                    run_dir.join("lfc")
                 } else {
-                    PathBuf::from("/tmp/FlClash")
+                    PathBuf::from("/tmp/lfc")
                 }
             };
             std::fs::create_dir_all(&dir).expect("create Core socket directory");

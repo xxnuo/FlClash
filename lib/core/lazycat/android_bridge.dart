@@ -18,6 +18,7 @@ final class AndroidLazyCatBridge implements LazyCatBridge {
 
   final _eventsController = StreamController<LazyCatBridgeEvent>.broadcast();
   final _unexpectedExitController = StreamController<int?>.broadcast();
+  final _logsController = StreamController<String>.broadcast();
 
   StreamSubscription<dynamic>? _eventSubscription;
   bool _started = false;
@@ -43,6 +44,16 @@ final class AndroidLazyCatBridge implements LazyCatBridge {
   Stream<int?> get onUnexpectedExit => _unexpectedExitController.stream;
 
   @override
+  Stream<String> get logLines => _logsController.stream;
+
+  void _recordLog(String message, {LogLevel level = LogLevel.info}) {
+    _log(message, level: level);
+    if (!_logsController.isClosed) {
+      _logsController.add(message);
+    }
+  }
+
+  @override
   String? get executablePath => null;
 
   @override
@@ -53,7 +64,7 @@ final class AndroidLazyCatBridge implements LazyCatBridge {
     } on MissingPluginException {
       return false;
     } on PlatformException catch (error) {
-      _log(
+      _recordLog(
         '[lazycat-android] isAvailable failed: ${error.message}',
         level: LogLevel.warning,
       );
@@ -101,7 +112,7 @@ final class AndroidLazyCatBridge implements LazyCatBridge {
     } on MissingPluginException {
       return;
     } on PlatformException catch (error) {
-      _log(
+      _recordLog(
         '[lazycat-android] stop failed: ${error.message}',
         level: LogLevel.warning,
       );
@@ -208,6 +219,7 @@ final class AndroidLazyCatBridge implements LazyCatBridge {
     await _cancelEventSubscription();
     await _eventsController.close();
     await _unexpectedExitController.close();
+    await _logsController.close();
   }
 
   void _ensureEventSubscription() {
@@ -217,7 +229,7 @@ final class AndroidLazyCatBridge implements LazyCatBridge {
     _eventSubscription = _eventChannel.receiveBroadcastStream().listen(
       _handleRawEvent,
       onError: (Object error) {
-        _log(
+        _recordLog(
           '[lazycat-android] event stream error: $error',
           level: LogLevel.warning,
         );
@@ -258,7 +270,7 @@ final class AndroidLazyCatBridge implements LazyCatBridge {
         _unexpectedExitController.add(null);
       }
     } catch (error) {
-      _log(
+      _recordLog(
         '[lazycat-android] failed to parse event: $error',
         level: LogLevel.warning,
       );

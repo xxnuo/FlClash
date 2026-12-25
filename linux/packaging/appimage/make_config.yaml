@@ -1,4 +1,4 @@
-display_name: FCL
+display_name: lfc
 
 icon: ./assets/images/icon.png
 
@@ -6,6 +6,7 @@ supported_mime_type:
   - x-scheme-handler/clash
   - x-scheme-handler/clashmeta
   - x-scheme-handler/flclash
+  - x-scheme-handler/lfc
 
 keywords:
   - FlClash
@@ -13,7 +14,7 @@ keywords:
   - Concord
   - Proxy
 
-generic_name: FCL
+generic_name: lfc
 
 categories:
   - Network

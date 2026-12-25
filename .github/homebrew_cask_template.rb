@@ -1,4 +1,4 @@
-cask "flclash" do
+cask "lfc" do
   version "VERSION"
 
   on_macos do
@@ -7,10 +7,10 @@ cask "flclash" do
     sha256 arm:   "ARM_SHA256",
            intel: "AMD_SHA256"
 
-    url "https://github.com/concord-net/FlClash/releases/download/v#{version}/FlClash-#{version}-macos-#{arch}.dmg"
+    url "https://github.com/concord-net/FlClash/releases/download/v#{version}/lfc-#{version}-macos-#{arch}.dmg"
   end
 
-  name "FlClash"
+  name "lfc"
   desc "Multi-platform proxy client based on the Concord core"
   homepage "https://github.com/concord-net/FlClash"
 
@@ -21,21 +21,21 @@ cask "flclash" do
 
   depends_on :macos
 
-  app "FlClash.app"
+  app "lfc.app"
 
   postflight_steps do
     run "/usr/bin/xattr",
-        args:           ["-rd", "com.apple.quarantine", "{{appdir}}/FlClash.app"],
-        writable_paths: ["FlClash.app"],
+        args:           ["-rd", "com.apple.quarantine", "{{appdir}}/lfc.app"],
+        writable_paths: ["lfc.app"],
         writable_base:  :appdir
   end
 
-  uninstall quit: "com.follow.clash"
+  uninstall quit: "com.lfc"
 
   zap trash: [
-    "~/Library/Application Support/com.follow.clash",
-    "~/Library/Caches/com.follow.clash",
-    "~/Library/Preferences/com.follow.clash.plist",
-    "~/Library/Saved Application State/com.follow.clash.savedState",
+    "~/Library/Application Support/com.lfc",
+    "~/Library/Caches/com.lfc",
+    "~/Library/Preferences/com.lfc.plist",
+    "~/Library/Saved Application State/com.lfc.savedState",
   ]
 end

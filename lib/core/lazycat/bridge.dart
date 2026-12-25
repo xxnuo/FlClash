@@ -41,6 +41,8 @@ abstract interface class LazyCatBridge {
 
   Stream<int?> get onUnexpectedExit;
 
+  Stream<String> get logLines;
+
   String? get executablePath;
 
   Future<void> dispose();

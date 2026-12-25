@@ -137,6 +137,7 @@ void main() {
         container.read(lazyCatSettingProvider.notifier).value = const LazyCat(
           enable: true,
           customDomains: ['intranet.corp', '*.corp.local'],
+          customAddresses: ['10.10.0.0/16', 'fd00::/8'],
         );
 
         final patch = container.read(lazyCatPatchArgProvider);
@@ -152,6 +153,10 @@ void main() {
             'intranet.corp',
             '*.corp.local',
           ]),
+        );
+        expect(
+          patch.cidrs,
+          containsAll(['fc03:1136:3800::/40', '10.10.0.0/16', 'fd00::/8']),
         );
         expect(
           patch.bypassExecutable,
@@ -210,15 +215,31 @@ void main() {
       expect(sent.length, 2);
       expect(sent.last.lazycat?.domains, containsAll(['my.corp', '*.my.corp']));
 
+      await action.setCustomTargets(
+        domains: ['corp.example'],
+        addresses: ['192.168.50.10', 'fd12::/16'],
+      );
+      expect(sent.length, 3);
+      expect(sent.last.lazycat?.domains, contains('corp.example'));
+      expect(
+        sent.last.lazycat?.cidrs,
+        containsAll(['fc03:1136:3800::/40', '192.168.50.10/32', 'fd12::/16']),
+      );
+
+      final diag = await action.loadBoxLogs(
+        const LazyCatBoxInfo(boxId: 'b1', boxName: 'alpha'),
+      );
+      expect(diag, contains('Box: alpha (b1)'));
+
       container.read(coreStatusProvider.notifier).value =
           CoreStatus.disconnected;
       container.read(coreStatusProvider.notifier).value = CoreStatus.connected;
       await action.syncToCore();
-      expect(sent.length, 3);
+      expect(sent.length, 4);
 
       await action.setEnabled(false);
       expect(bridge.stopCount, 1);
-      expect(sent.length, 4);
+      expect(sent.length, 5);
       expect(sent.last.lazycat, const LazyCatPatchArg(enable: false));
     });
 
@@ -394,18 +415,45 @@ void main() {
     );
 
     test(
-      'vpnRouteAddress carves out fc03:1136:3800::/40 when LazyCat is enabled',
+      'vpnRouteAddress carves out LazyCat IPv4 and IPv6 CIDRs when enabled',
       () async {
         final routesWithBypassOff = await const Tun().vpnRouteAddress(
           bypassPrivateRoute: true,
         );
         final routesWithLazyCat = await const Tun().vpnRouteAddress(
           bypassPrivateRoute: true,
-          alwaysInclude: const [lazyCatVirtualIpv6Cidr],
+          alwaysInclude: const [
+            'fc03:1136:3800::/40',
+            '10.10.0.0/16',
+            'fd00::/16',
+          ],
         );
-        expect(routesWithBypassOff, isNot(contains(lazyCatVirtualIpv6Cidr)));
-        expect(routesWithLazyCat, contains(lazyCatVirtualIpv6Cidr));
+        expect(routesWithBypassOff, isNot(contains('fc03:1136:3800::/40')));
+        expect(routesWithLazyCat, contains('fc03:1136:3800::/40'));
+        expect(routesWithLazyCat, contains('10.10.0.0/16'));
+        expect(routesWithLazyCat, contains('fd00::/16'));
         expect(routesWithLazyCat, isNot(contains('fc00::/7')));
+        expect(routesWithLazyCat, isNot(contains('10.0.0.0/8')));
+
+        final container = ProviderContainer(
+          overrides: [
+            isDeveloperBuildProvider.overrideWithValue(false),
+            mitmModuleNetworkProvider.overrideWith(
+              (_) async => const MitmNetwork(),
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
+        container.listen(lazyCatSettingProvider, (_, _) {});
+        container.read(lazyCatSettingProvider.notifier).value = const LazyCat(
+          enable: true,
+          customAddresses: ['10.20.0.0/16'],
+        );
+        final providerRoutes = await container.read(
+          vpnRouteAddressProvider.future,
+        );
+        expect(providerRoutes, contains('fc03:1136:3800::/40'));
+        expect(providerRoutes, contains('10.20.0.0/16'));
       },
     );
   });

@@ -3,15 +3,14 @@ import 'dart:async';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/core/core.dart';
 import 'package:fl_clash/enum/enum.dart';
-import 'package:fl_clash/features/form/form.dart';
-import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/widgets/widgets.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'lazycat_sheets.dart';
 
 class LazyCatEntry extends StatelessWidget {
   const LazyCatEntry({super.key});
@@ -19,7 +18,7 @@ class LazyCatEntry extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListItem.open(
-      title: Text(context.appLocalizations.lazyCat),
+      title: Text(LazyCatL10n.of(context).title),
       leading: const GlyphIcon(AppGlyphs.resourceBox),
       widget: const LazyCatView(),
     );
@@ -81,21 +80,21 @@ class _LazyCatViewState extends ConsumerState<LazyCatView> {
   Future<void> _handleAddBox() async {
     await showFormSheet<LazyCatBoxInfo>(
       context: context,
-      builder: (_) => const _LazyCatLoginSheet(),
+      builder: (_) => const LazyCatLoginSheet(),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final l = context.appLocalizations;
+    final lc = LazyCatL10n.of(context);
     final snapshot = ref.watch(lazyCatRuntimeProvider);
     final isRunning = snapshot.phase == LazyCatRuntimePhase.running;
     return Scaffold(
-      title: l.lazyCatSettings,
+      title: lc.settings,
       iconActions: [
         IconButtonData(
           glyph: AppGlyphs.refresh,
-          tooltip: l.lazyCatRefresh,
+          tooltip: lc.refresh,
           isLoading: _refreshing,
           onPressed: isRunning && !_refreshing
               ? () => unawaited(_handleRefresh())
@@ -103,7 +102,7 @@ class _LazyCatViewState extends ConsumerState<LazyCatView> {
         ),
         IconButtonData(
           glyph: AppGlyphs.add,
-          tooltip: l.lazyCatAddBox,
+          tooltip: lc.addBox,
           onPressed: isRunning ? () => unawaited(_handleAddBox()) : null,
         ),
       ],
@@ -116,7 +115,7 @@ class _LazyCatViewState extends ConsumerState<LazyCatView> {
             onToggleComplete: _probeExternalClient,
           ),
           if (isRunning) _BoxesSection(onAddBox: _handleAddBox),
-          const _DomainsSection(),
+          const _TargetsSection(),
         ],
       ),
     );
@@ -134,13 +133,13 @@ class _StatusSection extends ConsumerWidget {
   final LazyCatExternalClientSource externalClient;
   final Future<void> Function()? onToggleComplete;
 
-  String _phaseLabel(LazyCatRuntimePhase phase, AppLocalizations l) {
+  String _phaseLabel(LazyCatRuntimePhase phase, LazyCatL10n lc) {
     return switch (phase) {
-      LazyCatRuntimePhase.stopped => l.lazyCatStatusStopped,
-      LazyCatRuntimePhase.starting => l.lazyCatStatusStarting,
-      LazyCatRuntimePhase.running => l.lazyCatStatusRunning,
-      LazyCatRuntimePhase.reconnecting => l.lazyCatStatusReconnecting,
-      LazyCatRuntimePhase.error => l.lazyCatStatusError,
+      LazyCatRuntimePhase.stopped => lc.statusStopped,
+      LazyCatRuntimePhase.starting => lc.statusStarting,
+      LazyCatRuntimePhase.running => lc.statusRunning,
+      LazyCatRuntimePhase.reconnecting => lc.statusReconnecting,
+      LazyCatRuntimePhase.error => lc.statusError,
     };
   }
 
@@ -154,11 +153,11 @@ class _StatusSection extends ConsumerWidget {
     };
   }
 
-  String? _statusDetail(LazyCatRuntimeSnapshot snapshot, AppLocalizations l) {
+  String? _statusDetail(LazyCatRuntimeSnapshot snapshot, LazyCatL10n lc) {
     final error = snapshot.lastError?.trim() ?? '';
     if (!snapshot.available &&
         (snapshot.phase == LazyCatRuntimePhase.error || error.isNotEmpty)) {
-      return l.lazyCatUnavailable;
+      return lc.unavailable;
     }
     if (error.isNotEmpty) {
       return error;
@@ -190,22 +189,24 @@ class _StatusSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.appLocalizations;
+    final lc = LazyCatL10n.of(context);
     final snapshot = ref.watch(lazyCatRuntimeProvider);
+    final enabled = ref.watch(lazyCatSettingProvider.select((s) => s.enable));
     final tun = (isAndroid ?? system.isAndroid)
         ? ref.watch(vpnSettingProvider.select((s) => s.enable))
         : ref.watch(patchClashConfigProvider.select((s) => s.tun.enable));
-    final detail = _statusDetail(snapshot, l);
+    final detail = _statusDetail(snapshot, lc);
     final bridgeState = snapshot.state;
     final proxyAddr = bridgeState?.proxyAddr.trim() ?? '';
     final peerId = bridgeState?.peerId.trim() ?? '';
     return generateSection(
-      footer: tun ? null : l.lazyCatTunOffNote,
+      footer: tun ? null : lc.tunOffNote,
       items: [
-        ConfigToggleItem(
+        ListItem.toggle(
           leading: const GlyphIcon(AppGlyphs.resourceBox),
-          title: (l) => l.enableLazyCat,
-          selector: lazyCatSettingProvider.select((s) => s.enable),
-          onChanged: (ref, value) {
+          title: Text(lc.enable),
+          value: enabled,
+          onChanged: (value) {
             unawaited(
               globalState.safeRun(() async {
                 await ref
@@ -225,12 +226,12 @@ class _StatusSection extends ConsumerWidget {
               color: context.colorScheme.warning,
             ),
             title: Text(
-              l.lazyCatExternalClientTitle,
+              lc.externalClientTitle,
               style: AppTextStyle.body
                   .of(context)
                   .copyWith(color: context.colorScheme.warning),
             ),
-            subtitle: Text(l.lazyCatExternalClientNote),
+            subtitle: Text(lc.externalClientNote),
           ),
         ListItem(
           title: Text(l.status),
@@ -243,7 +244,7 @@ class _StatusSection extends ConsumerWidget {
                       .copyWith(color: context.colorScheme.error),
                 ),
           trailing: Text(
-            _phaseLabel(snapshot.phase, l),
+            _phaseLabel(snapshot.phase, lc),
             style: context.listValueStyle.copyWith(
               color: _phaseColor(snapshot.phase, context),
             ),
@@ -251,9 +252,9 @@ class _StatusSection extends ConsumerWidget {
         ),
         if (snapshot.phase == LazyCatRuntimePhase.running &&
             proxyAddr.isNotEmpty)
-          _copyRow(l.lazyCatProxyAddress, proxyAddr, context),
+          _copyRow(lc.proxyAddress, proxyAddr, context),
         if (snapshot.phase == LazyCatRuntimePhase.running && peerId.isNotEmpty)
-          _copyRow(l.lazyCatPeerId, peerId, context),
+          _copyRow(lc.peerId, peerId, context),
       ],
     );
   }
@@ -266,45 +267,24 @@ class _BoxesSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final l = context.appLocalizations;
+    final lc = LazyCatL10n.of(context);
     final boxes = ref.watch(lazyCatRuntimeProvider.select((s) => s.boxes));
     return generateSection(
-      title: l.lazyCatBoxes,
+      title: lc.boxes,
       items: [
         if (boxes.isEmpty)
-          ListItem(title: Text(l.lazyCatNoBoxes))
+          ListItem(title: Text(lc.noBoxes))
         else
           for (final box in boxes)
             _BoxItem(box: box, key: ValueKey(box.identityKey)),
         ListItem(
           leading: const GlyphIcon(AppGlyphs.add),
-          title: Text(l.lazyCatAddBox),
+          title: Text(lc.addBox),
           onTap: () => unawaited(onAddBox()),
         ),
       ],
     );
   }
-}
-
-String _boxDisplayName(LazyCatBoxInfo box) {
-  if (box.boxName.isNotEmpty) {
-    return box.boxName;
-  }
-  return box.identityKey;
-}
-
-(String, RecordTone) _boxStatusPresentation(
-  LazyCatBoxStatus status,
-  AppLocalizations l,
-) {
-  return switch (status) {
-    LazyCatBoxStatus.ready => (l.lazyCatBoxOnline, RecordTone.success),
-    LazyCatBoxStatus.connecting ||
-    LazyCatBoxStatus.enabled => (l.lazyCatBoxConnecting, RecordTone.warning),
-    LazyCatBoxStatus.disabled => (l.lazyCatBoxDisabled, RecordTone.neutral),
-    LazyCatBoxStatus.failed => (l.lazyCatBoxFailed, RecordTone.error),
-    LazyCatBoxStatus.unknown => (l.lazyCatBoxDisabled, RecordTone.neutral),
-  };
 }
 
 class _BoxItem extends StatelessWidget {
@@ -314,21 +294,22 @@ class _BoxItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l = context.appLocalizations;
-    final (statusLabel, tone) = _boxStatusPresentation(box.status, l);
+    final lc = LazyCatL10n.of(context);
+    final (statusLabel, tone) = lazyCatBoxStatusPresentation(box.status, lc);
     final subtitleParts = <String>[
       if (box.boxDomain.isNotEmpty) box.boxDomain,
       if (box.loginUser.isNotEmpty) box.loginUser,
-      if (box.statusReason.isNotEmpty) box.statusReason,
     ];
     return ListItem(
       leading: const GlyphIcon(AppGlyphs.computer),
       title: Row(
         spacing: infoSectionContentGap,
         children: [
-          Flexible(child: TooltipLabel(_boxDisplayName(box), maxLines: 1)),
+          Flexible(
+            child: TooltipLabel(lazyCatBoxDisplayName(box), maxLines: 1),
+          ),
           if (box.isDefaultBox)
-            RecordLabel(label: l.lazyCatDefaultBox, tone: RecordTone.success),
+            RecordLabel(label: lc.defaultBox, tone: RecordTone.success),
         ],
       ),
       subtitle: subtitleParts.isEmpty ? null : Text(subtitleParts.join(' · ')),
@@ -343,414 +324,44 @@ class _BoxItem extends StatelessWidget {
       onTap: () => unawaited(
         showNestedSheet<void>(
           context,
-          builder: (_) => _BoxActionSheet(boxKey: box.identityKey),
+          builder: (_) => LazyCatBoxActionSheet(boxKey: box.identityKey),
         ),
       ),
     );
   }
 }
 
-class _BoxActionSheet extends ConsumerWidget {
-  const _BoxActionSheet({required this.boxKey});
+class _TargetsSection extends ConsumerWidget {
+  const _TargetsSection();
 
-  final String boxKey;
-
-  Future<void> _runAction(
-    BuildContext context,
-    Future<void> Function() action, {
-    bool closeAfter = false,
-  }) async {
-    var succeeded = false;
-    await globalState.safeRun(() async {
-      await action();
-      succeeded = true;
-    }, silence: false);
-    if (succeeded && closeAfter && context.mounted) {
-      Navigator.of(context).pop();
-    }
-  }
-
-  Future<void> _confirmLogout(
+  Future<void> _editCustomTargets(
     BuildContext context,
     WidgetRef ref,
-    LazyCatBoxInfo box,
+    List<String> currentDomains,
+    List<String> currentAddresses,
   ) async {
-    final l = context.appLocalizations;
-    final name = _boxDisplayName(box);
-    final confirmed = await dialogs.showMessage(
-      context: context,
-      title: l.lazyCatLogout,
-      message: TextSpan(text: l.lazyCatLogoutConfirm(name)),
-      confirmText: l.lazyCatLogout,
-      destructive: true,
-    );
-    if (confirmed != true || !context.mounted) {
-      return;
-    }
-    final target = box.boxName.isNotEmpty ? box.boxName : box.identityKey;
-    await _runAction(
-      context,
-      () => ref.read(lazyCatActionProvider.notifier).logoutBox(target),
-      closeAfter: true,
-    );
-  }
-
-  Future<void> _confirmDelete(
-    BuildContext context,
-    WidgetRef ref,
-    LazyCatBoxInfo box,
-  ) async {
-    final l = context.appLocalizations;
-    final name = _boxDisplayName(box);
-    final confirmed = await dialogs.showMessage(
-      context: context,
-      title: l.lazyCatDeleteBox,
-      message: TextSpan(text: l.lazyCatDeleteConfirm(name)),
-      confirmText: l.delete,
-      destructive: true,
-    );
-    if (confirmed != true || !context.mounted) {
-      return;
-    }
-    final id = box.boxId.isNotEmpty ? box.boxId : box.identityKey;
-    await _runAction(
-      context,
-      () => ref.read(lazyCatActionProvider.notifier).deleteBox(id),
-      closeAfter: true,
-    );
-  }
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l = context.appLocalizations;
-    final boxes = ref.watch(lazyCatRuntimeProvider.select((s) => s.boxes));
-    final box = boxes.where((item) => item.identityKey == boxKey).firstOrNull;
-    if (box == null) {
-      return DetailSheet(
-        title: l.lazyCatBoxes,
-        child: Center(child: Text(l.lazyCatNoBoxes)),
-      );
-    }
-    final name = _boxDisplayName(box);
-    final id = box.boxId.isNotEmpty ? box.boxId : box.identityKey;
-    final (statusLabel, _) = _boxStatusPresentation(box.status, l);
-    final isDisabled = box.status == LazyCatBoxStatus.disabled;
-    return DetailSheet(
-      title: name,
-      child: Builder(
-        builder: (context) => SectionsView(
-          children: [
-            generateSection(
-              items: [
-                DetailRow.text(title: l.status, value: statusLabel),
-                if (box.boxDomain.isNotEmpty)
-                  DetailRow.text(
-                    title: l.domain,
-                    value: box.boxDomain,
-                    copyable: true,
-                  ),
-                if (box.loginUser.isNotEmpty)
-                  DetailRow.text(
-                    title: l.lazyCatUsername,
-                    value: box.loginUser,
-                  ),
-                if (box.boxVirtualIp.isNotEmpty)
-                  DetailRow.text(
-                    title: l.address,
-                    value: box.boxVirtualIp,
-                    copyable: true,
-                  ),
-                if (box.statusReason.isNotEmpty)
-                  DetailRow.stacked(
-                    title: l.errorDetails,
-                    value: box.statusReason,
-                  ),
-              ],
-            ),
-            generateSection(
-              last: true,
-              items: [
-                if (!box.isDefaultBox)
-                  ListItem(
-                    leading: const GlyphIcon(AppGlyphs.star),
-                    title: Text(l.lazyCatSetDefault),
-                    onTap: () => unawaited(
-                      _runAction(
-                        context,
-                        () => ref
-                            .read(lazyCatActionProvider.notifier)
-                            .setDefaultBox(id),
-                        closeAfter: true,
-                      ),
-                    ),
-                  ),
-                ListItem(
-                  leading: GlyphIcon(
-                    isDisabled ? AppGlyphs.toggleOn : AppGlyphs.toggle,
-                  ),
-                  title: Text(
-                    isDisabled ? l.lazyCatEnableBox : l.lazyCatDisableBox,
-                  ),
-                  onTap: () => unawaited(
-                    _runAction(
-                      context,
-                      () => ref
-                          .read(lazyCatActionProvider.notifier)
-                          .setBoxEnabled(id, isDisabled),
-                      closeAfter: true,
-                    ),
-                  ),
-                ),
-                ListItem(
-                  leading: GlyphIcon(
-                    AppGlyphs.power,
-                    color: context.colorScheme.error,
-                  ),
-                  title: Text(
-                    l.lazyCatLogout,
-                    style: AppTextStyle.body
-                        .of(context)
-                        .copyWith(color: context.colorScheme.error),
-                  ),
-                  onTap: () => unawaited(_confirmLogout(context, ref, box)),
-                ),
-                ListItem(
-                  leading: GlyphIcon(
-                    AppGlyphs.delete,
-                    color: context.colorScheme.error,
-                  ),
-                  title: Text(
-                    l.lazyCatDeleteBox,
-                    style: AppTextStyle.body
-                        .of(context)
-                        .copyWith(color: context.colorScheme.error),
-                  ),
-                  onTap: () => unawaited(_confirmDelete(context, ref, box)),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _LazyCatLoginSheet extends ConsumerStatefulWidget {
-  const _LazyCatLoginSheet();
-
-  @override
-  ConsumerState<_LazyCatLoginSheet> createState() => _LazyCatLoginSheetState();
-}
-
-class _LazyCatLoginSheetState extends ConsumerState<_LazyCatLoginSheet> {
-  final _boxController = TextEditingController();
-  final _userController = TextEditingController();
-  final _passwordController = TextEditingController();
-
-  var _submitting = false;
-  String? _error;
-
-  @override
-  void dispose() {
-    _boxController.dispose();
-    _userController.dispose();
-    _passwordController.dispose();
-    super.dispose();
-  }
-
-  String? _validate(AppLocalizations l) {
-    if (_boxController.text.trim().isEmpty) {
-      return l.emptyTip(l.lazyCatBoxNameOrId);
-    }
-    if (_userController.text.trim().isEmpty) {
-      return l.emptyTip(l.lazyCatUsername);
-    }
-    if (_passwordController.text.isEmpty) {
-      return l.emptyTip(l.lazyCatPassword);
-    }
-    return null;
-  }
-
-  Future<void> _submit() async {
-    if (_submitting) {
-      return;
-    }
-    final l = context.appLocalizations;
-    final validationError = _validate(l);
-    if (validationError != null) {
-      setState(() => _error = validationError);
-      return;
-    }
-
-    setState(() {
-      _submitting = true;
-      _error = null;
-    });
-
-    final boxNameOrId = _boxController.text.trim();
-    final userName = _userController.text.trim();
-    final password = _passwordController.text;
-    final action = ref.read(lazyCatActionProvider.notifier);
-
-    try {
-      var result = await action.login(
-        boxNameOrId: boxNameOrId,
-        userName: userName,
-        password: password,
-      );
-      if (isLazyCatTfaRequiredStatus(result.failedStatus)) {
-        if (!mounted) {
-          return;
-        }
-        setState(() => _submitting = false);
-        final code = await dialogs.showCommonDialog<String>(
-          context: context,
-          child: InputDialog(
-            title: l.lazyCatTfaTitle,
-            value: '',
-            labelText: l.lazyCatTfaCode,
-            hintText: l.lazyCatTfaHint,
-            validator: (value) => value == null || value.trim().isEmpty
-                ? l.emptyTip(l.lazyCatTfaCode)
-                : null,
-          ),
-        );
-        if (code == null || code.trim().isEmpty || !mounted) {
-          return;
-        }
-        setState(() => _submitting = true);
-        result = await action.login(
-          boxNameOrId: boxNameOrId,
-          userName: userName,
-          password: password,
-          tfaCode: code.trim(),
-        );
-      }
-      if (!mounted) {
-        return;
-      }
-      if (result.status == LazyCatBoxStatus.failed ||
-          isLazyCatTfaRequiredStatus(result.failedStatus)) {
-        setState(() {
-          _error = result.statusReason.isNotEmpty
-              ? result.statusReason
-              : l.lazyCatLoginFailed;
-        });
-        return;
-      }
-      Navigator.of(context).pop(result);
-    } catch (error) {
-      if (mounted) {
-        setState(() => _error = compactError(error));
-      }
-    } finally {
-      if (mounted) {
-        setState(() => _submitting = false);
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l = context.appLocalizations;
-    return FormPage(
-      title: l.lazyCatLogin,
-      saveLabel: l.lazyCatLogin,
-      saving: _submitting,
-      error: _error,
-      onSave: () => unawaited(_submit()),
-      children: [
-        generateSection(
-          last: true,
-          items: [
-            FormRow(
-              title: l.lazyCatBoxNameOrId,
-              trailing: FormRowTextField(
-                controller: _boxController,
-                hintText: l.required,
-                autocorrect: false,
-                enableIMEPersonalizedLearning: false,
-                textInputAction: TextInputAction.next,
-                onChanged: (_) {
-                  if (_error != null) {
-                    setState(() => _error = null);
-                  }
-                },
-              ),
-            ),
-            FormRow(
-              title: l.lazyCatUsername,
-              trailing: FormRowTextField(
-                controller: _userController,
-                hintText: l.required,
-                autocorrect: false,
-                enableIMEPersonalizedLearning: false,
-                textInputAction: TextInputAction.next,
-                onChanged: (_) {
-                  if (_error != null) {
-                    setState(() => _error = null);
-                  }
-                },
-              ),
-            ),
-            FormRow(
-              title: l.lazyCatPassword,
-              trailing: FormRowSecretTextField(
-                controller: _passwordController,
-                hintText: l.required,
-                textInputAction: TextInputAction.done,
-                onChanged: (_) {
-                  if (_error != null) {
-                    setState(() => _error = null);
-                  }
-                },
-                onFieldSubmitted: (_) => unawaited(_submit()),
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-class _DomainsSection extends ConsumerWidget {
-  const _DomainsSection();
-
-  List<String> _parseCustomDomains(String input) {
-    final seen = <String>{};
-    final result = <String>[];
-    for (final part in input.split(RegExp(r'[\n,，;；]+'))) {
-      final trimmed = part.trim();
-      if (trimmed.isNotEmpty && seen.add(trimmed.toLowerCase())) {
-        result.add(trimmed);
-      }
-    }
-    return result;
-  }
-
-  Future<void> _editCustomDomains(
-    BuildContext context,
-    WidgetRef ref,
-    List<String> current,
-  ) async {
-    final l = context.appLocalizations;
+    final lc = LazyCatL10n.of(context);
+    final current = [...currentDomains, ...currentAddresses];
     final result = await dialogs.showCommonDialog<String>(
       context: context,
       child: InputDialog(
-        title: l.lazyCatCustomDomains,
+        title: lc.customTargets,
         value: current.join('\n'),
-        hintText: l.lazyCatCustomDomainsHint,
+        hintText: lc.customTargetsHint,
         keyboardType: TextInputType.multiline,
       ),
     );
     if (result == null || !context.mounted) {
       return;
     }
-    final parsed = _parseCustomDomains(result);
+    final parsed = splitLazyCatTargets(result);
     await globalState.safeRun(
-      () => ref.read(lazyCatActionProvider.notifier).setCustomDomains(parsed),
+      () => ref
+          .read(lazyCatActionProvider.notifier)
+          .setCustomTargets(
+            domains: parsed.domains,
+            addresses: parsed.addresses,
+          ),
       silence: false,
     );
   }
@@ -758,33 +369,42 @@ class _DomainsSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.appLocalizations;
+    final lc = LazyCatL10n.of(context);
     final snapshot = ref.watch(lazyCatRuntimeProvider);
-    final customDomains = ref.watch(
-      lazyCatSettingProvider.select((s) => s.customDomains),
+    final setting = ref.watch(lazyCatSettingProvider);
+    final customAll = [...setting.customDomains, ...setting.customAddresses];
+    final effectiveAddresses = collectLazyCatAddresses(
+      snapshot.boxes,
+      extraAddresses: setting.customAddresses,
     );
     final effectiveDomains = collectLazyCatDomains(
       snapshot.boxes,
-      extraDomains: [...snapshot.domains, ...customDomains],
+      extraDomains: [...snapshot.domains, ...setting.customDomains],
     );
+    final effectiveTargets = [...effectiveAddresses, ...effectiveDomains];
     return generateSection(
-      title: l.lazyCatDomains,
+      title: lc.targets,
       last: true,
       items: [
         ListItem(
           leading: const GlyphIcon(AppGlyphs.edit),
-          title: Text(l.lazyCatCustomDomains),
-          subtitle: Text(
-            customDomains.isEmpty ? l.none : customDomains.join(', '),
-          ),
+          title: Text(lc.customTargets),
+          subtitle: Text(customAll.isEmpty ? l.none : customAll.join(', ')),
           trailing: const GlyphIcon(AppGlyphs.chevronForward),
-          onTap: () =>
-              unawaited(_editCustomDomains(context, ref, customDomains)),
+          onTap: () => unawaited(
+            _editCustomTargets(
+              context,
+              ref,
+              setting.customDomains,
+              setting.customAddresses,
+            ),
+          ),
         ),
-        for (final domain in effectiveDomains)
+        for (final target in effectiveTargets)
           ListItem(
-            title: TooltipLabel(domain, maxLines: 1),
+            title: TooltipLabel(target, maxLines: 1),
             trailing: const GlyphIcon(AppGlyphs.copy, size: listBadgeGlyphSize),
-            onTap: () => unawaited(dialogs.copy(domain)),
+            onTap: () => unawaited(dialogs.copy(target)),
           ),
       ],
     );

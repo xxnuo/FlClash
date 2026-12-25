@@ -1,5 +1,5 @@
-display_name: FCL
-package_name: FlClash
+display_name: lfc
+package_name: lfc
 maintainer:
   name: chen08209
   email: chen08209@gmail.com
@@ -17,14 +17,16 @@ dependencies:
 # its teardown belongs here; the binary is already gone when postrm runs.
 postuninstall_scripts:
   - 'case "${1:-}" in remove|purge) ;; *) exit 0 ;; esac'
-  - 'systemctl disable --now flclash-helper.service >/dev/null 2>&1 || true'
-  - 'rm -f /etc/systemd/system/flclash-helper.service'
+  - 'systemctl disable --now lfc-helper.service >/dev/null 2>&1 || true'
+  - 'rm -f /etc/systemd/system/lfc-helper.service'
+  - 'rm -f /run/lfc/helper.sock'
   - 'systemctl daemon-reload >/dev/null 2>&1 || true'
 
 supported_mime_type:
   - x-scheme-handler/clash
   - x-scheme-handler/clashmeta
   - x-scheme-handler/flclash
+  - x-scheme-handler/lfc
 
 keywords:
   - FlClash
@@ -32,7 +34,7 @@ keywords:
   - Concord
   - Proxy
 
-generic_name: FCL
+generic_name: lfc
 
 categories:
   - Network

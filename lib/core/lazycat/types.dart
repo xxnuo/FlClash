@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:collection/collection.dart';
 
+export 'targets.dart';
+
 const List<String> lazyCatBaseDomains = <String>[
   'heiyu.space',
   '*.heiyu.space',

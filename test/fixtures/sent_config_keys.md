@@ -56,6 +56,7 @@ reports through `concord -t`, not this table.
 | `keep-alive-idle` | general | android, macos, windows, linux | T0 | `0` |
 | `keep-alive-interval` | general | android, macos, windows, linux | T0 | `0` |
 | `lazycat.bypass-executable` | LazyCat | android, macos, windows, linux | T1 | `""` |
+| `lazycat.cidrs` | LazyCat | android, macos, windows, linux | T1 | `[]` |
 | `lazycat.domains` | LazyCat | android, macos, windows, linux | T1 | `[]` |
 | `lazycat.enable` | LazyCat | android, macos, windows, linux | T1 | `false` |
 | `lazycat.password` | LazyCat | android, macos, windows, linux | T1 | `""` |

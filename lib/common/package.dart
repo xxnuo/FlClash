@@ -6,7 +6,7 @@ import 'constant.dart' as constant;
 
 extension PackageInfoExtension on PackageInfo {
   String get ua => [
-    '${constant.appName}/v$version',
+    '${constant.subscriptionUserAgentName}/v$version',
     'clash-verge',
     'Platform/${Platform.operatingSystem}',
   ].join(' ');

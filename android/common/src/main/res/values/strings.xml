@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">FCL</string>
-    <string name="service_channel_name">FCL Service</string>
+    <string name="app_name">lfc</string>
+    <string name="service_channel_name">lfc Service</string>
 </resources>

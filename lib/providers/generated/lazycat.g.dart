@@ -150,7 +150,7 @@ final class LazyCatPatchArgProvider
   }
 }
 
-String _$lazyCatPatchArgHash() => r'0dd264abe2001cab668764eef00c3f26e3593660';
+String _$lazyCatPatchArgHash() => r'aaca641543e15c092cec9e6b975b5507b9022756';
 
 @ProviderFor(LazyCatAction)
 final lazyCatActionProvider = LazyCatActionProvider._();
@@ -184,7 +184,7 @@ final class LazyCatActionProvider
   }
 }
 
-String _$lazyCatActionHash() => r'c4a41400c68e6d2796bd95c4424b389a7d674c3e';
+String _$lazyCatActionHash() => r'620b00454a0a3152debea936dc0f9f8fd4110868';
 
 abstract class _$LazyCatAction extends $Notifier<void> {
   void build();

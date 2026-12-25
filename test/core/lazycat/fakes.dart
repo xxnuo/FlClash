@@ -122,6 +122,7 @@ class FakeProcess implements Process {
 class FakeLazyCatBridge implements LazyCatBridge {
   final eventsCtrl = StreamController<LazyCatBridgeEvent>.broadcast();
   final exitCtrl = StreamController<int?>.broadcast();
+  final logsCtrl = StreamController<String>.broadcast();
   final rejected = <Map<String, Object?>>[];
   final resolved = <Map<String, Object?>>[];
   final shellCalls = <({String method, Map<String, dynamic> payload})>[];
@@ -142,6 +143,15 @@ class FakeLazyCatBridge implements LazyCatBridge {
 
   @override
   Stream<int?> get onUnexpectedExit => exitCtrl.stream;
+
+  @override
+  Stream<String> get logLines => logsCtrl.stream;
+
+  void emitLog(String line) {
+    if (!logsCtrl.isClosed) {
+      logsCtrl.add(line);
+    }
+  }
 
   @override
   Future<bool> isAvailable() async => available;
@@ -191,7 +201,12 @@ class FakeLazyCatBridge implements LazyCatBridge {
                   'boxId': b.boxId,
                   'boxName': b.boxName,
                   'boxDomain': b.boxDomain,
+                  'boxVirtualIp': b.boxVirtualIp,
+                  'loginUser': b.loginUser,
                   'status': b.status.name.toUpperCase(),
+                  'statusReason': b.statusReason,
+                  'failedStatus': b.failedStatus,
+                  'connType': b.connType,
                   'isDefaultBox': b.isDefaultBox,
                   'boxOnline': b.boxOnline,
                 },
@@ -236,5 +251,6 @@ class FakeLazyCatBridge implements LazyCatBridge {
   Future<void> dispose() async {
     await eventsCtrl.close();
     await exitCtrl.close();
+    await logsCtrl.close();
   }
 }

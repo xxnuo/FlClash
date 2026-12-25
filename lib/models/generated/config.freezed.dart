@@ -4811,7 +4811,7 @@ $TailscaleInboundCopyWith<$Res> get inbound {
 /// @nodoc
 mixin _$LazyCat {
 
- bool get enable; List<String> get customDomains;
+ bool get enable; List<String> get customDomains; List<String> get customAddresses;
 /// Create a copy of LazyCat
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -4825,20 +4825,20 @@ $LazyCatCopyWith<LazyCat> get copyWith => _$LazyCatCopyWithImpl<LazyCat>(this as
 @override
 bool operator ==(Object other) {
   final _this = this as LazyCat;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is LazyCat&&(identical(other.enable, _this.enable) || other.enable == _this.enable)&&const DeepCollectionEquality().equals(other.customDomains, _this.customDomains));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is LazyCat&&(identical(other.enable, _this.enable) || other.enable == _this.enable)&&const DeepCollectionEquality().equals(other.customDomains, _this.customDomains)&&const DeepCollectionEquality().equals(other.customAddresses, _this.customAddresses));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as LazyCat;
-  return Object.hash(runtimeType,_this.enable,const DeepCollectionEquality().hash(_this.customDomains));
+  return Object.hash(runtimeType,_this.enable,const DeepCollectionEquality().hash(_this.customDomains),const DeepCollectionEquality().hash(_this.customAddresses));
 }
 
 @override
 String toString() {
   final _this = this as LazyCat;
-  return 'LazyCat(enable: ${_this.enable}, customDomains: ${_this.customDomains})';
+  return 'LazyCat(enable: ${_this.enable}, customDomains: ${_this.customDomains}, customAddresses: ${_this.customAddresses})';
 }
 
 
@@ -4849,7 +4849,7 @@ abstract mixin class $LazyCatCopyWith<$Res>  {
   factory $LazyCatCopyWith(LazyCat value, $Res Function(LazyCat) _then) = _$LazyCatCopyWithImpl;
 @useResult
 $Res call({
- bool enable, List<String> customDomains
+ bool enable, List<String> customDomains, List<String> customAddresses
 });
 
 
@@ -4866,10 +4866,11 @@ class _$LazyCatCopyWithImpl<$Res>
 
 /// Create a copy of LazyCat
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? enable = null,Object? customDomains = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? enable = null,Object? customDomains = null,Object? customAddresses = null,}) {
   return _then(LazyCat(
 enable: null == enable ? _self.enable : enable // ignore: cast_nullable_to_non_nullable
 as bool,customDomains: null == customDomains ? _self.customDomains : customDomains // ignore: cast_nullable_to_non_nullable
+as List<String>,customAddresses: null == customAddresses ? _self.customAddresses : customAddresses // ignore: cast_nullable_to_non_nullable
 as List<String>,
   ));
 }
@@ -4955,10 +4956,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool enable,  List<String> customDomains)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool enable,  List<String> customDomains,  List<String> customAddresses)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _LazyCat() when $default != null:
-return $default(_that.enable,_that.customDomains);case _:
+return $default(_that.enable,_that.customDomains,_that.customAddresses);case _:
   return orElse();
 
 }
@@ -4976,10 +4977,10 @@ return $default(_that.enable,_that.customDomains);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool enable,  List<String> customDomains)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool enable,  List<String> customDomains,  List<String> customAddresses)  $default,) {final _that = this;
 switch (_that) {
 case _LazyCat():
-return $default(_that.enable,_that.customDomains);case _:
+return $default(_that.enable,_that.customDomains,_that.customAddresses);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -4996,10 +4997,10 @@ return $default(_that.enable,_that.customDomains);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool enable,  List<String> customDomains)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool enable,  List<String> customDomains,  List<String> customAddresses)?  $default,) {final _that = this;
 switch (_that) {
 case _LazyCat() when $default != null:
-return $default(_that.enable,_that.customDomains);case _:
+return $default(_that.enable,_that.customDomains,_that.customAddresses);case _:
   return null;
 
 }
@@ -5011,7 +5012,7 @@ return $default(_that.enable,_that.customDomains);case _:
 @JsonSerializable()
 
 class _LazyCat implements LazyCat {
-  const _LazyCat({this.enable = false,  List<String> customDomains = const []}): _customDomains = customDomains;
+  const _LazyCat({this.enable = false,  List<String> customDomains = const [],  List<String> customAddresses = const []}): _customDomains = customDomains,_customAddresses = customAddresses;
   factory _LazyCat.fromJson(Map<String, dynamic> json) => _$LazyCatFromJson(json);
 
 @override@JsonKey() final  bool enable;
@@ -5020,6 +5021,13 @@ class _LazyCat implements LazyCat {
   if (_customDomains is EqualUnmodifiableListView) return _customDomains;
   // ignore: implicit_dynamic_type
   return EqualUnmodifiableListView(_customDomains);
+}
+
+ final  List<String> _customAddresses;
+@override@JsonKey() List<String> get customAddresses {
+  if (_customAddresses is EqualUnmodifiableListView) return _customAddresses;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_customAddresses);
 }
 
 
@@ -5036,18 +5044,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _LazyCat&&(identical(other.enable, enable) || other.enable == enable)&&const DeepCollectionEquality().equals(other.customDomains, _customDomains));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _LazyCat&&(identical(other.enable, enable) || other.enable == enable)&&const DeepCollectionEquality().equals(other.customDomains, _customDomains)&&const DeepCollectionEquality().equals(other.customAddresses, _customAddresses));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,enable,const DeepCollectionEquality().hash(_customDomains));
+    return Object.hash(runtimeType,enable,const DeepCollectionEquality().hash(_customDomains),const DeepCollectionEquality().hash(_customAddresses));
 }
 
 @override
 String toString() {
-    return 'LazyCat(enable: $enable, customDomains: $customDomains)';
+    return 'LazyCat(enable: $enable, customDomains: $customDomains, customAddresses: $customAddresses)';
 }
 
 
@@ -5058,7 +5066,7 @@ abstract mixin class _$LazyCatCopyWith<$Res> implements $LazyCatCopyWith<$Res> {
   factory _$LazyCatCopyWith(_LazyCat value, $Res Function(_LazyCat) _then) = __$LazyCatCopyWithImpl;
 @override @useResult
 $Res call({
- bool enable, List<String> customDomains
+ bool enable, List<String> customDomains, List<String> customAddresses
 });
 
 
@@ -5075,10 +5083,11 @@ class __$LazyCatCopyWithImpl<$Res>
 
 /// Create a copy of LazyCat
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? enable = null,Object? customDomains = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? enable = null,Object? customDomains = null,Object? customAddresses = null,}) {
   return _then(_LazyCat(
 enable: null == enable ? _self.enable : enable // ignore: cast_nullable_to_non_nullable
 as bool,customDomains: null == customDomains ? _self._customDomains : customDomains // ignore: cast_nullable_to_non_nullable
+as List<String>,customAddresses: null == customAddresses ? _self._customAddresses : customAddresses // ignore: cast_nullable_to_non_nullable
 as List<String>,
   ));
 }

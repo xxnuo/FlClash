@@ -1,12 +1,20 @@
 import 'dart:async';
+import 'dart:collection';
+import 'dart:convert';
+import 'dart:io';
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:flutter/foundation.dart';
+import 'package:path/path.dart' as p;
 
 import 'bridge.dart';
 import 'shell_api.dart';
 import 'types.dart';
+
+const _maxRuntimeLogLines = 300;
+const _maxBoxLogLines = 200;
+const _maxRizhiFiles = 2;
 
 typedef LazyCatBackoffCalculator = Duration Function(int attempt);
 typedef LazyCatPlatformEventHandler =
@@ -42,9 +50,12 @@ final class LazyCatRuntimeManager {
   final ValueNotifier<LazyCatRuntimeSnapshot> _snapshotNotifier;
   final _snapshotController =
       StreamController<LazyCatRuntimeSnapshot>.broadcast();
+  final _runtimeLogs = Queue<String>();
+  final _boxLogs = <String, Queue<String>>{};
 
   StreamSubscription<LazyCatBridgeEvent>? _eventsSub;
   StreamSubscription<int?>? _exitSub;
+  StreamSubscription<String>? _logsSub;
   Timer? _reconnectTimer;
   LazyCatStartConfig? _activeConfig;
   Future<void>? _inFlightStart;
@@ -80,10 +91,51 @@ final class LazyCatRuntimeManager {
        ) {
     _eventsSub = _bridge.events.listen(_handleBridgeEvent);
     _exitSub = _bridge.onUnexpectedExit.listen(_handleUnexpectedExit);
+    _logsSub = _bridge.logLines.listen(_appendBridgeLog);
   }
 
   static void _defaultLog(String message, {LogLevel level = LogLevel.info}) {
     commonPrint.log(message, logLevel: level);
+  }
+
+  List<String> get recentLogs => List<String>.unmodifiable(_runtimeLogs);
+
+  Future<String> readBoxDiagnosticLogs(
+    LazyCatBoxInfo box, {
+    int maxRizhiLines = 120,
+  }) async {
+    final sections = <String>[];
+    final boxLabel = box.boxName.isNotEmpty ? box.boxName : box.identityKey;
+    final idSuffix = box.boxId.isNotEmpty ? ' (${box.boxId})' : '';
+    final metadata = <String>[
+      'Box: $boxLabel$idSuffix',
+      if (box.boxDomain.isNotEmpty) 'Domain: ${box.boxDomain}',
+      'Status: ${box.status.name}',
+      'Online: ${box.boxOnline}',
+      if (box.connType.isNotEmpty) 'Connection: ${box.connType}',
+      if (box.boxVirtualIp.isNotEmpty) 'Virtual IP: ${box.boxVirtualIp}',
+      if (box.loginUser.isNotEmpty) 'User: ${box.loginUser}',
+      if (box.isDefaultBox) 'Default: true',
+      if (box.failedStatus.isNotEmpty) 'Failed Status: ${box.failedStatus}',
+      if (box.statusReason.isNotEmpty) 'Status Reason: ${box.statusReason}',
+    ];
+    sections.add('=== Box Summary ===\n${metadata.join('\n')}');
+
+    final boxHistory = _boxLogs[box.identityKey];
+    if (boxHistory != null && boxHistory.isNotEmpty) {
+      sections.add('=== Box Events ===\n${boxHistory.join('\n')}');
+    }
+
+    if (_runtimeLogs.isNotEmpty) {
+      sections.add('=== Bridge Logs ===\n${_runtimeLogs.join('\n')}');
+    }
+
+    final rizhiTail = await _readRizhiTail(maxLines: maxRizhiLines);
+    if (rizhiTail.isNotEmpty) {
+      sections.add('=== Sidecar File Logs ===\n$rizhiTail');
+    }
+
+    return sections.join('\n\n');
   }
 
   ValueListenable<LazyCatRuntimeSnapshot> get snapshotListenable =>
@@ -148,7 +200,10 @@ final class LazyCatRuntimeManager {
     try {
       await _bridge.stop();
     } catch (error) {
-      _log('[lazycat] stop error: $error', level: LogLevel.warning);
+      _recordRuntimeLog(
+        '[lazycat] stop error: $error',
+        level: LogLevel.warning,
+      );
     }
 
     if (!_disposed) {
@@ -177,6 +232,7 @@ final class LazyCatRuntimeManager {
   Future<List<LazyCatBoxInfo>> refreshBoxes() async {
     final boxes = await _shellApi.queryBoxList();
     if (!_disposed && _desiredRunning) {
+      _recordBoxUpdates(snapshot.boxes, boxes);
       _publish(
         snapshot.copyWith(
           boxes: boxes,
@@ -208,6 +264,7 @@ final class LazyCatRuntimeManager {
         snapshot.boxes,
         LazyCatBoxEvent(stateBox: result),
       );
+      _recordBoxUpdates(snapshot.boxes, updatedBoxes);
       _publish(
         snapshot.copyWith(
           boxes: updatedBoxes,
@@ -259,8 +316,10 @@ final class LazyCatRuntimeManager {
     _generation++;
     await _eventsSub?.cancel();
     await _exitSub?.cancel();
+    await _logsSub?.cancel();
     _eventsSub = null;
     _exitSub = null;
+    _logsSub = null;
     try {
       await _bridge.stop();
     } catch (_) {}
@@ -359,6 +418,7 @@ final class LazyCatRuntimeManager {
       if (_isStale(generation)) {
         return;
       }
+      _recordBoxUpdates(snapshot.boxes, boxes);
       _publish(
         snapshot.copyWith(
           boxes: boxes,
@@ -366,7 +426,7 @@ final class LazyCatRuntimeManager {
         ),
       );
     } catch (error) {
-      _log(
+      _recordRuntimeLog(
         '[lazycat] initial queryBoxList failed: $error',
         level: LogLevel.warning,
       );
@@ -386,7 +446,7 @@ final class LazyCatRuntimeManager {
       }
       _boxEventsStreamId = streamId;
     } catch (error) {
-      _log(
+      _recordRuntimeLog(
         '[lazycat] subscribeAllBoxEvents failed: $error',
         level: LogLevel.warning,
       );
@@ -400,7 +460,10 @@ final class LazyCatRuntimeManager {
     try {
       await refreshBoxes();
     } catch (error) {
-      _log('[lazycat] refreshBoxes failed: $error', level: LogLevel.warning);
+      _recordRuntimeLog(
+        '[lazycat] refreshBoxes failed: $error',
+        level: LogLevel.warning,
+      );
     }
   }
 
@@ -418,6 +481,7 @@ final class LazyCatRuntimeManager {
             snapshot.boxes,
             boxEvent,
           );
+          _recordBoxUpdates(snapshot.boxes, nextBoxes);
           _publish(
             snapshot.copyWith(
               boxes: nextBoxes,
@@ -455,7 +519,7 @@ final class LazyCatRuntimeManager {
         message: 'unsupported',
       );
     } catch (error) {
-      _log(
+      _recordRuntimeLog(
         '[lazycat] failed to reply to event ${event.id}: $error',
         level: LogLevel.warning,
       );
@@ -470,6 +534,7 @@ final class LazyCatRuntimeManager {
     final detail = exitCode == null
         ? 'LazyCat bridge exited unexpectedly'
         : 'LazyCat bridge exited unexpectedly (code: $exitCode)';
+    _recordRuntimeLog('[lazycat] $detail', level: LogLevel.warning);
     _publish(
       snapshot.copyWith(
         phase: LazyCatRuntimePhase.reconnecting,
@@ -507,12 +572,131 @@ final class LazyCatRuntimeManager {
       if (_isStale(generation)) {
         return;
       }
-      _log(
+      _recordRuntimeLog(
         '[lazycat] reconnect attempt failed: $error',
         level: LogLevel.warning,
       );
       _scheduleReconnect(generation);
     }
+  }
+
+  void _appendBridgeLog(String line) {
+    if (_disposed || line.trim().isEmpty) {
+      return;
+    }
+    _runtimeLogs.addLast(line);
+    while (_runtimeLogs.length > _maxRuntimeLogLines) {
+      _runtimeLogs.removeFirst();
+    }
+  }
+
+  void _recordRuntimeLog(String message, {LogLevel level = LogLevel.info}) {
+    _log(message, level: level);
+    _appendBridgeLog('[${_formatTimestamp(DateTime.now())}] $message');
+  }
+
+  void _recordBoxUpdates(
+    List<LazyCatBoxInfo> previous,
+    List<LazyCatBoxInfo> next,
+  ) {
+    final prevByKey = <String, LazyCatBoxInfo>{
+      for (final box in previous)
+        if (box.identityKey.isNotEmpty) box.identityKey: box,
+    };
+    final now = _formatTimestamp(DateTime.now());
+    for (final box in next) {
+      final key = box.identityKey;
+      if (key.isEmpty) {
+        continue;
+      }
+      final prev = prevByKey[key];
+      final changed =
+          prev == null ||
+          prev.status != box.status ||
+          prev.statusReason != box.statusReason ||
+          prev.failedStatus != box.failedStatus ||
+          prev.boxOnline != box.boxOnline ||
+          prev.connType != box.connType ||
+          prev.boxVirtualIp != box.boxVirtualIp;
+      if (!changed) {
+        continue;
+      }
+      final parts = <String>[
+        'status=${box.status.name}',
+        'online=${box.boxOnline}',
+        if (box.connType.isNotEmpty) 'conn=${box.connType}',
+        if (box.boxVirtualIp.isNotEmpty) 'vip=${box.boxVirtualIp}',
+        if (box.failedStatus.isNotEmpty) 'failed=${box.failedStatus}',
+        if (box.statusReason.isNotEmpty) 'reason=${box.statusReason}',
+      ];
+      final queue = _boxLogs.putIfAbsent(key, Queue<String>.new);
+      queue.addLast('[$now] ${parts.join(' | ')}');
+      while (queue.length > _maxBoxLogLines) {
+        queue.removeFirst();
+      }
+    }
+  }
+
+  Future<String> _readRizhiTail({required int maxLines}) async {
+    final configDir = _activeConfig?.appConfigDir ?? '';
+    if (configDir.isEmpty || maxLines <= 0) {
+      return '';
+    }
+    final rizhiDir = Directory(p.join(configDir, 'rizhi'));
+    try {
+      if (!await rizhiDir.exists()) {
+        return '';
+      }
+      final files = <(File file, DateTime modified)>[];
+      await for (final entity in rizhiDir.list(followLinks: false)) {
+        if (entity is! File) {
+          continue;
+        }
+        try {
+          final stat = await entity.stat();
+          files.add((entity, stat.modified));
+        } catch (_) {}
+      }
+      if (files.isEmpty) {
+        return '';
+      }
+      files.sort((a, b) => b.$2.compareTo(a.$2));
+      final chunks = <String>[];
+      var remaining = maxLines;
+      for (final (file, _) in files.take(_maxRizhiFiles)) {
+        if (remaining <= 0) {
+          break;
+        }
+        try {
+          final bytes = await file.readAsBytes();
+          final text = utf8.decode(bytes, allowMalformed: true);
+          final lines = const LineSplitter()
+              .convert(text)
+              .where((line) => line.trim().isNotEmpty)
+              .toList();
+          if (lines.isEmpty) {
+            continue;
+          }
+          final tail = lines.length > remaining
+              ? lines.sublist(lines.length - remaining)
+              : lines;
+          remaining -= tail.length;
+          chunks.add('--- ${p.basename(file.path)} ---\n${tail.join('\n')}');
+        } catch (_) {}
+      }
+      return chunks.join('\n\n');
+    } catch (_) {
+      return '';
+    }
+  }
+
+  static String _formatTimestamp(DateTime time) {
+    return '${time.year.toString().padLeft(4, '0')}-'
+        '${time.month.toString().padLeft(2, '0')}-'
+        '${time.day.toString().padLeft(2, '0')} '
+        '${time.hour.toString().padLeft(2, '0')}:'
+        '${time.minute.toString().padLeft(2, '0')}:'
+        '${time.second.toString().padLeft(2, '0')}';
   }
 
   void _cancelReconnectTimer() {

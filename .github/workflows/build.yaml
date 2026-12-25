@@ -571,26 +571,7 @@ jobs:
           PLATFORM: ${{ matrix.platform }}
           ARCH: ${{ matrix.arch }}
           RELEASE_TAG: ${{ env.LZC_BRIDGE_RELEASE_TAG }}
-        run: |
-          case "$PLATFORM:$ARCH" in
-            android:*) asset="lzc-bridge-android.tar.gz" ;;
-            linux:amd64) asset="lzc-bridge-linux-x64.tar.gz" ;;
-            linux:arm64) asset="lzc-bridge-linux-arm64.tar.gz" ;;
-            windows:amd64) asset="lzc-bridge-windows-x64.tar.gz" ;;
-            windows:arm64) asset="lzc-bridge-windows-arm64.tar.gz" ;;
-            macos:amd64) asset="lzc-bridge-macos-x64.tar.gz" ;;
-            macos:arm64) asset="lzc-bridge-macos-arm64.tar.gz" ;;
-            *) echo "::error::Unknown platform/arch $PLATFORM:$ARCH"; exit 1 ;;
-          esac
-          rm -rf .tmp/lzc-bridge/dl .tmp/lzc-bridge/dist
-          mkdir -p .tmp/lzc-bridge/dl .tmp/lzc-bridge/dist
-          gh release download "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" -D .tmp/lzc-bridge/dl -p "$asset" -p SHA256SUMS
-          (cd .tmp/lzc-bridge/dl && grep "  $asset\$" SHA256SUMS | sha256sum -c -)
-          tar -xzf ".tmp/lzc-bridge/dl/$asset" -C .tmp/lzc-bridge/dist
-          rm -rf .tmp/lzc-bridge/dl
-          dist_path="$(cd .tmp/lzc-bridge/dist && (pwd -W 2>/dev/null || pwd))"
-          echo "LZC_BRIDGE_DIST_DIR=$dist_path" >> "$GITHUB_ENV"
-          ls -la .tmp/lzc-bridge/dist/*
+        run: bash tool/ci/fetch_lzc_bridge.sh
 
       - name: Setup
         env:
@@ -602,37 +583,7 @@ jobs:
         shell: bash
         env:
           PLATFORM: ${{ matrix.platform }}
-        run: |
-          set -euo pipefail
-          case "$PLATFORM" in
-            android)
-              for apk in dist/*.apk; do
-                list="$(unzip -l "$apk")"
-                grep -q 'liblzc_bridge\.so' <<< "$list" || { echo "::error::Missing liblzc_bridge.so in $apk"; exit 1; }
-              done
-              ;;
-            linux)
-              list="$(dpkg-deb -c dist/*.deb)"
-              grep -q '/opt/FlClash/lzc-bridge$' <<< "$list" || { echo "::error::Missing lzc-bridge in deb"; exit 1; }
-              ;;
-            windows)
-              pwsh -NoProfile -Command '
-                Add-Type -AssemblyName System.IO.Compression.FileSystem
-                $zip = Get-Item dist/*-portable.zip
-                $archive = [System.IO.Compression.ZipFile]::OpenRead($zip.FullName)
-                $found = $archive.Entries | Where-Object { $_.FullName -eq "lzc-bridge.exe" }
-                $archive.Dispose()
-                if (-not $found) { Write-Error "Missing lzc-bridge.exe in $($zip.Name)"; exit 1 }
-              '
-              ;;
-            macos)
-              mount_dir="$RUNNER_TEMP/dmg-check"
-              mkdir -p "$mount_dir"
-              hdiutil attach -nobrowse -readonly -mountpoint "$mount_dir" dist/*.dmg
-              trap 'hdiutil detach "$mount_dir" -quiet || true' EXIT
-              test -x "$mount_dir"/*.app/Contents/MacOS/lzc-bridge || { echo "::error::Missing lzc-bridge in dmg"; exit 1; }
-              ;;
-          esac
+        run: bash tool/ci/verify_lzc_bridge.sh
 
       - name: Upload
         uses: actions/upload-artifact@v4
@@ -690,9 +641,9 @@ jobs:
         run: |
           if [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-[0-9]+$ ]]; then
             {
-              echo "## FCL $TAG"
+              echo "## lfc $TAG"
               echo ""
-              echo "Custom FCL build with integrated LazyCat (lzc-bridge) support."
+              echo "Custom lfc build with integrated LazyCat (lzc-bridge) support."
               echo ""
             } > release.md
           else

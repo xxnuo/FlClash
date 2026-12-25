@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:collection';
 import 'dart:convert';
 import 'dart:io';
 
@@ -8,6 +9,8 @@ import 'package:path/path.dart' as p;
 
 import 'bridge.dart';
 import 'types.dart';
+
+const _maxBridgeLogLines = 300;
 
 typedef LazyCatProcessStarter =
     Future<Process> Function(
@@ -30,10 +33,13 @@ final class DesktopLazyCatBridge implements LazyCatBridge {
   final Duration _stopGraceTimeout;
   final Duration _sigtermGraceTimeout;
   final LazyCatLogCallback _log;
+  final void Function(String line)? _onBridgeLog;
   final bool _isPosix;
 
   final _eventsController = StreamController<LazyCatBridgeEvent>.broadcast();
   final _unexpectedExitController = StreamController<int?>.broadcast();
+  final _logsController = StreamController<String>.broadcast();
+  final _logBuffer = Queue<String>();
   final _pending = <String, Completer<Object?>>{};
 
   Process? _process;
@@ -58,6 +64,7 @@ final class DesktopLazyCatBridge implements LazyCatBridge {
     Duration stopGraceTimeout = const Duration(seconds: 2),
     Duration sigtermGraceTimeout = const Duration(seconds: 2),
     LazyCatLogCallback? onLog,
+    void Function(String line)? onBridgeLog,
     bool? isPosix,
   }) : _explicitSidecarPath = sidecarPath,
        _resolveSidecarPath = resolveSidecarPath ?? resolveLazyCatSidecarPath,
@@ -69,6 +76,7 @@ final class DesktopLazyCatBridge implements LazyCatBridge {
        _stopGraceTimeout = stopGraceTimeout,
        _sigtermGraceTimeout = sigtermGraceTimeout,
        _log = onLog ?? _defaultLog,
+       _onBridgeLog = onBridgeLog,
        _isPosix = isPosix ?? (Platform.isLinux || Platform.isMacOS);
 
   static Future<Process> _defaultStartProcess(
@@ -98,6 +106,32 @@ final class DesktopLazyCatBridge implements LazyCatBridge {
 
   @override
   Stream<int?> get onUnexpectedExit => _unexpectedExitController.stream;
+
+  @override
+  Stream<String> get logLines => _logsController.stream;
+
+  List<String> get recentLogs => List<String>.unmodifiable(_logBuffer);
+
+  void _recordLog(String message, {LogLevel level = LogLevel.info}) {
+    _log(message, level: level);
+    final now = DateTime.now();
+    final timestamp =
+        '${now.year.toString().padLeft(4, '0')}-'
+        '${now.month.toString().padLeft(2, '0')}-'
+        '${now.day.toString().padLeft(2, '0')} '
+        '${now.hour.toString().padLeft(2, '0')}:'
+        '${now.minute.toString().padLeft(2, '0')}:'
+        '${now.second.toString().padLeft(2, '0')}';
+    final entry = '[$timestamp] $message';
+    _logBuffer.addLast(entry);
+    while (_logBuffer.length > _maxBridgeLogLines) {
+      _logBuffer.removeFirst();
+    }
+    _onBridgeLog?.call(entry);
+    if (!_logsController.isClosed) {
+      _logsController.add(entry);
+    }
+  }
 
   @override
   String? get executablePath =>
@@ -149,7 +183,7 @@ final class DesktopLazyCatBridge implements LazyCatBridge {
         .listen(
           _handleStdoutLine,
           onError: (Object error) {
-            _log(
+            _recordLog(
               '[lazycat-sidecar] stdout error: $error',
               level: LogLevel.warning,
             );
@@ -161,11 +195,11 @@ final class DesktopLazyCatBridge implements LazyCatBridge {
         .listen(
           (String line) {
             if (line.isNotEmpty) {
-              _log('[lazycat-sidecar] $line', level: LogLevel.warning);
+              _recordLog('[lazycat-sidecar] $line', level: LogLevel.warning);
             }
           },
           onError: (Object error) {
-            _log(
+            _recordLog(
               '[lazycat-sidecar] stderr error: $error',
               level: LogLevel.warning,
             );
@@ -299,6 +333,10 @@ final class DesktopLazyCatBridge implements LazyCatBridge {
       );
     }
     _failPending('LazyCat sidecar exited (code: $exitCode)');
+    _recordLog(
+      '[lazycat-sidecar] process exited (code: $exitCode)',
+      level: unexpected ? LogLevel.warning : LogLevel.info,
+    );
     if (unexpected && !_unexpectedExitController.isClosed) {
       _unexpectedExitController.add(exitCode);
     }
@@ -418,6 +456,7 @@ final class DesktopLazyCatBridge implements LazyCatBridge {
     await stop();
     await _eventsController.close();
     await _unexpectedExitController.close();
+    await _logsController.close();
   }
 
   Future<void> _prepareAppConfigDir(String appConfigDir) async {
@@ -428,7 +467,7 @@ final class DesktopLazyCatBridge implements LazyCatBridge {
       try {
         await _chmod0700(appConfigDir);
       } catch (error) {
-        _log(
+        _recordLog(
           '[lazycat-sidecar] chmod 0700 failed for $appConfigDir: $error',
           level: LogLevel.warning,
         );
@@ -489,7 +528,7 @@ final class DesktopLazyCatBridge implements LazyCatBridge {
     try {
       decoded = jsonDecode(trimmed);
     } on FormatException catch (error) {
-      _log(
+      _recordLog(
         '[lazycat-sidecar] malformed stdout line: $error',
         level: LogLevel.warning,
       );
