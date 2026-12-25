@@ -176,5 +176,41 @@ void main() {
         );
       },
     );
+
+    test('falls back to .tmp/lzc-bridge/dist under rootDir when env unset', () {
+      final lx64 = createSidecar(
+        p.join('.tmp', 'lzc-bridge', 'dist', 'linux-x64'),
+      );
+      final wx64 = createSidecar(
+        p.join('.tmp', 'lzc-bridge', 'dist', 'windows-x64'),
+        name: 'lzc-bridge.exe',
+      );
+      final marm64 = createSidecar(
+        p.join('.tmp', 'lzc-bridge', 'dist', 'macos-arm64'),
+      );
+
+      expect(
+        resolveOptionalLazyCatSidecar(linuxX64, const {}, rootDir: root.path),
+        lx64,
+      );
+      expect(
+        resolveOptionalLazyCatSidecar(windowsX64, const {
+          'LZC_BRIDGE_DIST_DIR': ' ',
+        }, rootDir: root.path),
+        wx64,
+      );
+      expect(
+        resolveOptionalLazyCatSidecar(macArm64, const {}, rootDir: root.path),
+        marm64,
+      );
+
+      final override = createSidecar(p.join('override', 'linux-x64'));
+      expect(
+        resolveOptionalLazyCatSidecar(linuxX64, {
+          'LZC_BRIDGE_DIST_DIR': p.join(root.path, 'override'),
+        }, rootDir: root.path),
+        override,
+      );
+    });
   });
 }

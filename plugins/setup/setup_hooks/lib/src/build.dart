@@ -19,9 +19,13 @@ const lazyCatBridgeDistDirEnv = 'LZC_BRIDGE_DIST_DIR';
 
 String? resolveOptionalLazyCatSidecar(
   Target target,
-  Map<String, String> environment,
-) {
-  final distDir = environment[lazyCatBridgeDistDirEnv]?.trim() ?? '';
+  Map<String, String> environment, {
+  String? rootDir,
+}) {
+  final configured = environment[lazyCatBridgeDistDirEnv]?.trim() ?? '';
+  final distDir = configured.isNotEmpty
+      ? configured
+      : (rootDir == null ? '' : p.join(rootDir, '.tmp', 'lzc-bridge', 'dist'));
   if (distDir.isEmpty) return null;
 
   final binaryName = '$lazyCatSidecarName${target.executableExtension}';
@@ -125,11 +129,18 @@ Future<BuildReport> buildPlatform(BuildRequest request) async {
     final sidecarPath = resolveOptionalLazyCatSidecar(
       target,
       Platform.environment,
+      rootDir: rootDir,
     );
     if (sidecarPath != null) {
       files['$lazyCatSidecarName$ext'] = sidecarPath;
       inputs.add(sidecarPath);
     }
+
+    final defaultSidecarDir = p.join(rootDir, '.tmp', 'lzc-bridge', 'dist');
+    final inputDirectories = {
+      ...dist.manifest.directories,
+      if (Directory(defaultSidecarDir).existsSync()) defaultSidecarDir,
+    };
 
     final coreSha256 = target.hasHelper ? dist.manifest.core.sha256 : null;
     if (coreSha256 != null) {
@@ -151,7 +162,7 @@ Future<BuildReport> buildPlatform(BuildRequest request) async {
     _log.info('Done in ${stopwatch.elapsed}: $set');
     return BuildReport(
       inputs: inputs.toList()..sort(),
-      inputDirectories: dist.manifest.directories.toList()..sort(),
+      inputDirectories: inputDirectories.toList()..sort(),
       outputDirectory: set,
       current: p.join(p.dirname(set), currentName),
     );
