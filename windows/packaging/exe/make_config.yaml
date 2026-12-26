@@ -2,7 +2,7 @@ script_template: inno_setup.iss
 app_id: E7C4B912-3D5A-4F86-9A21-6C8E4B7F1D3A
 app_name: lfc
 publisher: xxnuo
-publisher_url: https://github.com/xxnuo/FlClash
+publisher_url: https://github.com/xxnuo/lfc
 display_name: lfc
 executable_name: lfc.exe
 setup_icon_file: windows\runner\resources\app_icon.ico

@@ -91,7 +91,7 @@ final _rules = <_BrandRule>[
       "const helperSocketPath = '/run/lfc/helper.sock';",
       "const helperUnitName = 'lfc-helper.service';",
       "const linuxUrlHandlerDesktopId = 'lfc-url-handler.desktop';",
-      "const repository = 'xxnuo/FlClash';",
+      "const repository = 'xxnuo/lfc';",
     ],
   ),
   _BrandRule(
@@ -563,7 +563,7 @@ final _rules = <_BrandRule>[
       (RegExp(r'^publisher: .*$', multiLine: true), 'publisher: xxnuo'),
       (
         RegExp(r'^publisher_url: .*$', multiLine: true),
-        'publisher_url: https://github.com/xxnuo/FlClash',
+        'publisher_url: https://github.com/xxnuo/lfc',
       ),
       (RegExp(r'^display_name: .*$', multiLine: true), 'display_name: lfc'),
       (
@@ -575,7 +575,7 @@ final _rules = <_BrandRule>[
       'app_id: E7C4B912-3D5A-4F86-9A21-6C8E4B7F1D3A',
       'app_name: lfc',
       'publisher: xxnuo',
-      'publisher_url: https://github.com/xxnuo/FlClash',
+      'publisher_url: https://github.com/xxnuo/lfc',
       'display_name: lfc',
       'executable_name: lfc.exe',
     ],
