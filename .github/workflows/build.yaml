@@ -29,7 +29,7 @@ env:
   CA_BUNDLE: cacert-2026-09-25.pem
   CA_BUNDLE_SHA256: a41b5d356aea97a529fe27e0f7316d2f9d946d75927476cf9cf1b90637d00505
   LZC_BRIDGE_REPO: xxnuo/lzc-bridge-releases
-  LZC_BRIDGE_RELEASE_TAG: lzc-bridge-be6dc90
+  LZC_BRIDGE_RELEASE_TAG: lzc-bridge-0feac97
 
 jobs:
   dart:

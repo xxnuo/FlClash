@@ -191,13 +191,17 @@ class _StatusSection extends ConsumerWidget {
     final l = context.appLocalizations;
     final lc = LazyCatL10n.of(context);
     final snapshot = ref.watch(lazyCatRuntimeProvider);
-    final enabled = ref.watch(lazyCatSettingProvider.select((s) => s.enable));
-    final tun = (isAndroid ?? system.isAndroid)
+    final setting = ref.watch(lazyCatSettingProvider);
+    final enabled = setting.enable;
+    final inboundForward = setting.inboundForward;
+    final android = isAndroid ?? system.isAndroid;
+    final tun = android
         ? ref.watch(vpnSettingProvider.select((s) => s.enable))
         : ref.watch(patchClashConfigProvider.select((s) => s.tun.enable));
     final detail = _statusDetail(snapshot, lc);
     final bridgeState = snapshot.state;
     final proxyAddr = bridgeState?.proxyAddr.trim() ?? '';
+    final deviceDomain = bridgeState?.deviceDomain.trim() ?? '';
     final peerId = bridgeState?.peerId.trim() ?? '';
     return generateSection(
       footer: tun ? null : lc.tunOffNote,
@@ -219,6 +223,23 @@ class _StatusSection extends ConsumerWidget {
             );
           },
         ),
+        if (!android)
+          ListItem.toggle(
+            leading: const GlyphIcon(AppGlyphs.devices),
+            title: Text(lc.inboundForward),
+            subtitle: Text(lc.inboundForwardNote),
+            value: inboundForward,
+            onChanged: (value) {
+              unawaited(
+                globalState.safeRun(
+                  () => ref
+                      .read(lazyCatActionProvider.notifier)
+                      .setInboundForward(value),
+                  silence: false,
+                ),
+              );
+            },
+          ),
         if (externalClient != LazyCatExternalClientSource.none)
           ListItem(
             leading: GlyphIcon(
@@ -253,6 +274,9 @@ class _StatusSection extends ConsumerWidget {
         if (snapshot.phase == LazyCatRuntimePhase.running &&
             proxyAddr.isNotEmpty)
           _copyRow(lc.proxyAddress, proxyAddr, context),
+        if (snapshot.phase == LazyCatRuntimePhase.running &&
+            deviceDomain.isNotEmpty)
+          _copyRow(lc.deviceDomain, deviceDomain, context),
         if (snapshot.phase == LazyCatRuntimePhase.running && peerId.isNotEmpty)
           _copyRow(lc.peerId, peerId, context),
       ],

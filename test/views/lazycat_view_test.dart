@@ -22,6 +22,7 @@ import '../helpers/test_app.dart';
 
 class _TestLazyCatBridge extends FakeLazyCatBridge {
   String peerId = 'peer-lzc-01';
+  String deviceDomain = '11-a094-faee-5ede-df66-0.d.heiyu.space';
 
   @override
   Future<LazyCatBridgeState> start(LazyCatStartConfig config) async {
@@ -30,10 +31,12 @@ class _TestLazyCatBridge extends FakeLazyCatBridge {
       status: base.status,
       abiVersion: base.abiVersion,
       peerId: peerId,
+      deviceDomain: deviceDomain,
       proxyAddr: base.proxyAddr,
       proxyScheme: base.proxyScheme,
       profile: base.profile,
       clientClass: base.clientClass,
+      inboundForwardEnabled: config.inboundForward?.enabled ?? false,
     );
   }
 }
@@ -136,6 +139,10 @@ void main() {
       expect(bridge.startCount, 1);
       expect(find.text(lc.statusRunning), findsOneWidget);
       expect(find.text('127.0.0.1:18080'), findsOneWidget);
+      expect(
+        find.text('11-a094-faee-5ede-df66-0.d.heiyu.space'),
+        findsOneWidget,
+      );
       expect(find.text('peer-lzc-01'), findsOneWidget);
       expect(find.text(lc.noBoxes), findsOneWidget);
     },
@@ -523,5 +530,42 @@ void main() {
 
     expect(find.text(lc.externalClientTitle), findsOneWidget);
     expect(find.text(lc.externalClientNote), findsOneWidget);
+  });
+
+  testWidgets('toggles inbound forward on desktop and hides it on Android', (
+    tester,
+  ) async {
+    final desktopBridge = _TestLazyCatBridge();
+    final (:container, manager: _) = await pumpView(
+      tester,
+      bridge: desktopBridge,
+    );
+    final lc = LazyCatL10n.of(tester.element(find.byType(LazyCatView)));
+
+    expect(find.text(lc.inboundForward), findsOneWidget);
+    await tester.tap(find.byType(Switch).first);
+    await tester.pumpAndSettle();
+    expect(desktopBridge.lastStartConfig?.inboundForward?.enabled, isTrue);
+
+    await tester.tap(find.byType(Switch).at(1));
+    await tester.pumpAndSettle();
+    expect(container.read(lazyCatSettingProvider).inboundForward, isFalse);
+    expect(desktopBridge.startCount, 2);
+    expect(desktopBridge.lastStartConfig?.inboundForward, isNull);
+
+    final androidBridge = _TestLazyCatBridge();
+    await pumpView(
+      tester,
+      bridge: androidBridge,
+      view: LazyCatView(
+        isAndroid: true,
+        externalDetector: LazyCatExternalDetector(
+          probeTcp: (_, _) async => false,
+          listInterfaces: () async => const [],
+          probeAndroidVpn: () async => false,
+        ),
+      ),
+    );
+    expect(find.text(lc.inboundForward), findsNothing);
   });
 }

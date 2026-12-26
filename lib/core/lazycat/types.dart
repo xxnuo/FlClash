@@ -30,12 +30,55 @@ final class LazyCatBridgeException implements Exception {
   }
 }
 
+final class LazyCatInboundForwardConfig {
+  final bool enabled;
+  final String targetHost;
+  final List<int> allowedPorts;
+  final List<int> excludePorts;
+
+  LazyCatInboundForwardConfig({
+    this.enabled = false,
+    this.targetHost = '',
+    List<int> allowedPorts = const <int>[],
+    List<int> excludePorts = const <int>[],
+  }) : allowedPorts = List<int>.unmodifiable(allowedPorts),
+       excludePorts = List<int>.unmodifiable(excludePorts);
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'enabled': enabled,
+      if (targetHost.isNotEmpty) 'targetHost': targetHost,
+      if (allowedPorts.isNotEmpty) 'allowedPorts': allowedPorts,
+      if (excludePorts.isNotEmpty) 'excludePorts': excludePorts,
+    };
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other is LazyCatInboundForwardConfig &&
+            other.enabled == enabled &&
+            other.targetHost == targetHost &&
+            _listEquals.equals(other.allowedPorts, allowedPorts) &&
+            _listEquals.equals(other.excludePorts, excludePorts));
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    enabled,
+    targetHost,
+    _listEquals.hash(allowedPorts),
+    _listEquals.hash(excludePorts),
+  );
+}
+
 final class LazyCatStartConfig {
   final String profile;
   final String appConfigDir;
   final String clientClass;
   final String deviceName;
   final String deviceModel;
+  final LazyCatInboundForwardConfig? inboundForward;
 
   const LazyCatStartConfig({
     required this.appConfigDir,
@@ -43,6 +86,7 @@ final class LazyCatStartConfig {
     this.clientClass = 'flclash',
     this.deviceName = '',
     this.deviceModel = '',
+    this.inboundForward,
   });
 
   Map<String, dynamic> toJson() {
@@ -52,6 +96,7 @@ final class LazyCatStartConfig {
       'clientClass': clientClass,
       'deviceName': deviceName,
       'deviceModel': deviceModel,
+      if (inboundForward != null) 'inboundForward': inboundForward!.toJson(),
     };
   }
 
@@ -61,6 +106,8 @@ final class LazyCatStartConfig {
     String? clientClass,
     String? deviceName,
     String? deviceModel,
+    LazyCatInboundForwardConfig? inboundForward,
+    bool clearInboundForward = false,
   }) {
     return LazyCatStartConfig(
       profile: profile ?? this.profile,
@@ -68,6 +115,9 @@ final class LazyCatStartConfig {
       clientClass: clientClass ?? this.clientClass,
       deviceName: deviceName ?? this.deviceName,
       deviceModel: deviceModel ?? this.deviceModel,
+      inboundForward: clearInboundForward
+          ? null
+          : (inboundForward ?? this.inboundForward),
     );
   }
 
@@ -79,17 +129,25 @@ final class LazyCatStartConfig {
             other.appConfigDir == appConfigDir &&
             other.clientClass == clientClass &&
             other.deviceName == deviceName &&
-            other.deviceModel == deviceModel);
+            other.deviceModel == deviceModel &&
+            other.inboundForward == inboundForward);
   }
 
   @override
-  int get hashCode =>
-      Object.hash(profile, appConfigDir, clientClass, deviceName, deviceModel);
+  int get hashCode => Object.hash(
+    profile,
+    appConfigDir,
+    clientClass,
+    deviceName,
+    deviceModel,
+    inboundForward,
+  );
 
   @override
   String toString() {
     return 'LazyCatStartConfig(profile: $profile, clientClass: $clientClass, '
-        'deviceName: $deviceName, deviceModel: $deviceModel)';
+        'deviceName: $deviceName, deviceModel: $deviceModel, '
+        'inboundForward: ${inboundForward?.enabled ?? false})';
   }
 }
 
@@ -109,6 +167,7 @@ final class LazyCatBridgeState {
   final String clientClass;
   final String profile;
   final List<String> enabledModules;
+  final bool inboundForwardEnabled;
   final String error;
 
   LazyCatBridgeState({
@@ -127,6 +186,7 @@ final class LazyCatBridgeState {
     this.clientClass = '',
     this.profile = '',
     List<String> enabledModules = const <String>[],
+    this.inboundForwardEnabled = false,
     this.error = '',
   }) : customCaPems = List<String>.unmodifiable(customCaPems),
        enabledModules = List<String>.unmodifiable(enabledModules);
@@ -156,6 +216,11 @@ final class LazyCatBridgeState {
         'enabledModules',
         altKey: 'enabled_modules',
       ),
+      inboundForwardEnabled: _readBool(
+        json,
+        'inboundForwardEnabled',
+        altKey: 'inbound_forward_enabled',
+      ),
       error: _readString(json, 'error'),
     );
   }
@@ -177,6 +242,7 @@ final class LazyCatBridgeState {
       'clientClass': clientClass,
       'profile': profile,
       'enabledModules': enabledModules,
+      'inboundForwardEnabled': inboundForwardEnabled,
       'error': error,
     };
   }
@@ -229,6 +295,7 @@ final class LazyCatBridgeState {
             other.clientClass == clientClass &&
             other.profile == profile &&
             _listEquals.equals(other.enabledModules, enabledModules) &&
+            other.inboundForwardEnabled == inboundForwardEnabled &&
             other.error == error);
   }
 
@@ -249,6 +316,7 @@ final class LazyCatBridgeState {
     clientClass,
     profile,
     _listEquals.hash(enabledModules),
+    inboundForwardEnabled,
     error,
   );
 }

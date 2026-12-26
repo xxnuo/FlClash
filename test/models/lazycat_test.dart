@@ -11,6 +11,7 @@ void main() {
     test('defaults to disabled with empty custom domains and addresses', () {
       expect(defaultLazyCat, const LazyCat());
       expect(defaultLazyCat.enable, isFalse);
+      expect(defaultLazyCat.inboundForward, isTrue);
       expect(defaultLazyCat.customDomains, isEmpty);
       expect(defaultLazyCat.customAddresses, isEmpty);
     });
@@ -18,12 +19,14 @@ void main() {
     test('round-trips JSON with custom domains and custom addresses', () {
       const saved = LazyCat(
         enable: true,
+        inboundForward: false,
         customDomains: ['corp.internal', '*.box.local'],
         customAddresses: ['10.10.0.0/16', 'fd00::/8'],
       );
       final encoded = jsonDecode(jsonEncode(saved)) as Map<String, Object?>;
       expect(encoded, {
         'enable': true,
+        'inboundForward': false,
         'customDomains': ['corp.internal', '*.box.local'],
         'customAddresses': ['10.10.0.0/16', 'fd00::/8'],
       });
@@ -33,6 +36,7 @@ void main() {
         'enable': true,
         'customDomains': ['corp.internal'],
       });
+      expect(legacy.inboundForward, isTrue);
       expect(legacy.customDomains, ['corp.internal']);
       expect(legacy.customAddresses, isEmpty);
     });

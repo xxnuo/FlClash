@@ -131,6 +131,7 @@ class FakeLazyCatBridge implements LazyCatBridge {
   int startCount = 0;
   int stopCount = 0;
   int failStartsRemaining = 0;
+  LazyCatStartConfig? lastStartConfig;
   List<LazyCatBoxInfo> boxes = const [];
   Future<Map<String, dynamic>> Function(String, Map<String, dynamic>)?
   onShellApi;
@@ -159,6 +160,7 @@ class FakeLazyCatBridge implements LazyCatBridge {
   @override
   Future<LazyCatBridgeState> start(LazyCatStartConfig config) async {
     startCount++;
+    lastStartConfig = config;
     if (failStartsRemaining > 0) {
       failStartsRemaining--;
       throw const LazyCatBridgeException('start failed', code: 'START_ERR');

@@ -617,6 +617,7 @@ Map<String, dynamic> _$TailscaleToJson(_Tailscale instance) =>
 
 _LazyCat _$LazyCatFromJson(Map<String, dynamic> json) => _LazyCat(
   enable: json['enable'] as bool? ?? false,
+  inboundForward: json['inboundForward'] as bool? ?? true,
   customDomains:
       (json['customDomains'] as List<dynamic>?)
           ?.map((e) => e as String)
@@ -631,6 +632,7 @@ _LazyCat _$LazyCatFromJson(Map<String, dynamic> json) => _LazyCat(
 
 Map<String, dynamic> _$LazyCatToJson(_LazyCat instance) => <String, dynamic>{
   'enable': instance.enable,
+  'inboundForward': instance.inboundForward,
   'customDomains': instance.customDomains,
   'customAddresses': instance.customAddresses,
 };

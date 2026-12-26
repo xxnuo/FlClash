@@ -116,18 +116,55 @@ class LazyCatAction extends _$LazyCatAction {
     });
   }
 
+  List<int> _collectInboundExcludePorts() {
+    final clash = ref.read(patchClashConfigProvider);
+    final ports = <int>{};
+    void addPort(int port) {
+      if (port > 0 && port <= 65535) {
+        ports.add(port);
+      }
+    }
+
+    final controllerAddr = clash.externalController.value.trim();
+    if (controllerAddr.isNotEmpty) {
+      final colonIdx = controllerAddr.lastIndexOf(':');
+      if (colonIdx > 0) {
+        final parsed = int.tryParse(controllerAddr.substring(colonIdx + 1));
+        if (parsed != null) {
+          addPort(parsed);
+        }
+      }
+    }
+    if (!clash.allowLan) {
+      addPort(clash.mixedPort);
+      addPort(clash.port);
+      addPort(clash.socksPort);
+      addPort(clash.redirPort);
+      addPort(clash.tproxyPort);
+    }
+    final sorted = ports.toList()..sort();
+    return sorted;
+  }
+
   Future<void> syncFromSetting() async {
-    final enabled = ref.read(lazyCatSettingProvider).enable;
+    final setting = ref.read(lazyCatSettingProvider);
     final developerBuild = ref.read(isDeveloperBuildProvider);
-    if (!enabled || developerBuild) {
+    if (!setting.enable || developerBuild) {
       await _manager?.stop();
       return;
     }
     final manager = _requireManager();
     final configDir = p.join(await appPath.homeDirPath, 'lazycat');
+    final inboundForward = !system.isAndroid && setting.inboundForward
+        ? LazyCatInboundForwardConfig(
+            enabled: true,
+            excludePorts: _collectInboundExcludePorts(),
+          )
+        : null;
     final config = LazyCatStartConfig(
       appConfigDir: configDir,
       clientClass: system.isAndroid ? 'lfc-android' : 'lfc',
+      inboundForward: inboundForward,
     );
     try {
       await manager.start(config);
@@ -145,6 +182,16 @@ class LazyCatAction extends _$LazyCatAction {
         .update((state) => state.copyWith(enable: enable));
     await syncFromSetting();
     await syncToCore();
+  }
+
+  Future<void> setInboundForward(bool enabled) async {
+    ref
+        .read(lazyCatSettingProvider.notifier)
+        .update((state) => state.copyWith(inboundForward: enabled));
+    if (ref.read(lazyCatSettingProvider).enable) {
+      await syncFromSetting();
+      await syncToCore();
+    }
   }
 
   Future<void> setCustomDomains(List<String> domains) async {

@@ -14,7 +14,10 @@ final class LazyCatL10n {
     required this.statusReconnecting,
     required this.statusError,
     required this.proxyAddress,
+    required this.deviceDomain,
     required this.peerId,
+    required this.inboundForward,
+    required this.inboundForwardNote,
     required this.addBox,
     required this.login,
     required this.boxNameOrId,
@@ -62,7 +65,10 @@ final class LazyCatL10n {
   final String statusReconnecting;
   final String statusError;
   final String proxyAddress;
+  final String deviceDomain;
   final String peerId;
+  final String inboundForward;
+  final String inboundForwardNote;
   final String addBox;
   final String login;
   final String boxNameOrId;
@@ -135,7 +141,11 @@ const _en = LazyCatL10n(
   statusReconnecting: 'Reconnecting',
   statusError: 'Error',
   proxyAddress: 'Proxy address',
+  deviceDomain: 'Device domain',
   peerId: 'Peer ID',
+  inboundForward: 'Allow inbound local access',
+  inboundForwardNote:
+      'Allow peers in your box to reach local host ports (such as SSH) via this device domain.',
   addBox: 'Add box',
   login: 'Sign in to box',
   boxNameOrId: 'Box name or ID',
@@ -185,7 +195,10 @@ const _zh = LazyCatL10n(
   statusReconnecting: '重连中',
   statusError: '异常',
   proxyAddress: '代理地址',
+  deviceDomain: '设备域名',
   peerId: '节点 ID',
+  inboundForward: '允许入站访问本机服务',
+  inboundForwardNote: '允许同微服其他设备通过本机设备域名访问本机监听的端口（如 SSH）。',
   addBox: '添加微服',
   login: '登录微服',
   boxNameOrId: '微服名称或 ID',
@@ -234,7 +247,11 @@ const _ja = LazyCatL10n(
   statusReconnecting: '再接続中',
   statusError: 'エラー',
   proxyAddress: 'プロキシアドレス',
+  deviceDomain: 'デバイスドメイン',
   peerId: 'ピア ID',
+  inboundForward: 'ローカルサービスへの着信を許可',
+  inboundForwardNote:
+      '同じボックス内の他デバイスから、このデバイスドメイン経由で SSH などのローカルポートへ接続できるようにします。',
   addBox: 'ボックスを追加',
   login: 'ボックスにサインイン',
   boxNameOrId: 'ボックス名または ID',
@@ -285,7 +302,11 @@ const _ru = LazyCatL10n(
   statusReconnecting: 'Переподключение',
   statusError: 'Ошибка',
   proxyAddress: 'Адрес прокси',
+  deviceDomain: 'Домен устройства',
   peerId: 'ID узла',
+  inboundForward: 'Разрешить входящий доступ к локальным службам',
+  inboundForwardNote:
+      'Позволяет другим устройствам вашего микросервера подключаться к локальным портам (например, SSH) по домену этого устройства.',
   addBox: 'Добавить микросервер',
   login: 'Войти в микросервер',
   boxNameOrId: 'Имя или ID микросервера',
@@ -336,7 +357,11 @@ const _fr = LazyCatL10n(
   statusReconnecting: 'Reconnexion',
   statusError: 'Erreur',
   proxyAddress: 'Adresse du proxy',
+  deviceDomain: 'Domaine de l’appareil',
   peerId: 'Identifiant du pair',
+  inboundForward: 'Autoriser l’accès entrant local',
+  inboundForwardNote:
+      'Permet aux autres appareils du boîtier d’accéder aux ports locaux (comme SSH) via ce domaine.',
   addBox: 'Ajouter un boîtier',
   login: 'Se connecter au boîtier',
   boxNameOrId: 'Nom ou ID du boîtier',
@@ -388,7 +413,11 @@ const _es = LazyCatL10n(
   statusReconnecting: 'Reconectando',
   statusError: 'Error',
   proxyAddress: 'Dirección del proxy',
+  deviceDomain: 'Dominio del dispositivo',
   peerId: 'ID de nodo',
+  inboundForward: 'Permitir acceso entrante local',
+  inboundForwardNote:
+      'Permite que otros dispositivos de tu servidor accedan a los puertos locales (como SSH) mediante este dominio.',
   addBox: 'Añadir servidor',
   login: 'Iniciar sesión en servidor',
   boxNameOrId: 'Nombre o ID del servidor',
@@ -439,7 +468,11 @@ const _ko = LazyCatL10n(
   statusReconnecting: '다시 연결 중',
   statusError: '오류',
   proxyAddress: '프록시 주소',
+  deviceDomain: '기기 도메인',
   peerId: '피어 ID',
+  inboundForward: '로컬 서비스 인바운드 접근 허용',
+  inboundForwardNote:
+      '같은 박스의 다른 기기가 이 기기 도메인을 통해 SSH 등 로컬 포트에 접속할 수 있도록 허용합니다.',
   addBox: '박스 추가',
   login: '박스 로그인',
   boxNameOrId: '박스 이름 또는 ID',

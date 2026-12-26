@@ -456,6 +456,67 @@ void main() {
         expect(providerRoutes, contains('10.20.0.0/16'));
       },
     );
+
+    test(
+      'passes inboundForward config with excluded controller/proxy ports and toggles cleanly',
+      () async {
+        final root = Directory.systemTemp.createTempSync('lazycat_inbound');
+        addTearDown(() => root.deleteSync(recursive: true));
+        await useAppPaths(root);
+
+        final bridge = FakeLazyCatBridge();
+        final manager = LazyCatRuntimeManager(bridge: bridge);
+        final mocks = coreMocks();
+        when(() => mocks.api.patchConfig(any())).thenAnswer((_) async => 1);
+        final container = ProviderContainer(
+          overrides: [
+            coreHandlerProvider.overrideWithValue(mocks.controller),
+            lazyCatRuntimeManagerProvider.overrideWithValue(manager),
+            isDeveloperBuildProvider.overrideWithValue(false),
+          ],
+        );
+        addTearDown(() async {
+          container.dispose();
+          await manager.dispose();
+        });
+        container.listen(lazyCatSettingProvider, (_, _) {});
+        container.listen(lazyCatRuntimeProvider, (_, _) {});
+        container.read(coreStatusProvider.notifier).value =
+            CoreStatus.connected;
+        container
+            .read(patchClashConfigProvider.notifier)
+            .update(
+              (s) => s.copyWith(
+                allowLan: false,
+                mixedPort: 7890,
+                externalController: ExternalControllerStatus.open,
+              ),
+            );
+
+        await container.read(lazyCatActionProvider.notifier).setEnabled(true);
+        expect(bridge.startCount, 1);
+        final firstCfg = bridge.lastStartConfig!;
+        expect(firstCfg.inboundForward?.enabled, isTrue);
+        expect(
+          firstCfg.inboundForward?.excludePorts,
+          containsAll(<int>[7890, 9090]),
+        );
+        expect(firstCfg.toJson()['inboundForward'], <String, dynamic>{
+          'enabled': true,
+          'excludePorts': firstCfg.inboundForward!.excludePorts,
+        });
+
+        await container
+            .read(lazyCatActionProvider.notifier)
+            .setInboundForward(false);
+        expect(bridge.startCount, 2);
+        expect(bridge.lastStartConfig?.inboundForward, isNull);
+        expect(
+          bridge.lastStartConfig?.toJson().containsKey('inboundForward'),
+          isFalse,
+        );
+      },
+    );
   });
 }
 

@@ -704,6 +704,7 @@ String _dnsLabel(String name) => String.fromCharCodes(name.codeUnits.take(63))
 abstract class LazyCat with _$LazyCat {
   const factory LazyCat({
     @Default(false) bool enable,
+    @Default(true) bool inboundForward,
     @Default([]) List<String> customDomains,
     @Default([]) List<String> customAddresses,
   }) = _LazyCat;
