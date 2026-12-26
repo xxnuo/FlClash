@@ -392,7 +392,7 @@ void main() {
                   'box_id': 'b2',
                   'box_name': 'lab',
                   'box_domain': 'lab.heiyu.space',
-                  'status': 2,
+                  'status': 1,
                   'failed_status': 204,
                   'is_admin_login': true,
                 },

@@ -7,6 +7,7 @@ import 'package:fl_clash/models/models.dart' show LazyCat;
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/views/config/lazycat.dart';
+import 'package:fl_clash/views/config/lazycat_tfa_sheet.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -231,7 +232,6 @@ void main() {
 
       await pumpView(tester, bridge: bridge);
       final element = tester.element(find.byType(LazyCatView));
-      final l = element.appLocalizations;
       final lc = LazyCatL10n.of(element);
 
       await tester.tap(find.byType(Switch).first);
@@ -253,16 +253,16 @@ void main() {
       await tester.tap(find.text(lc.login).last);
       await tester.pumpAndSettle();
 
-      expect(find.byType(InputDialog), findsOneWidget);
+      expect(find.byType(LazyCatTfaSheet), findsOneWidget);
       expect(find.text(lc.tfaTitle), findsOneWidget);
       await tester.enterText(
         find.descendant(
-          of: find.byType(InputDialog),
+          of: find.byType(LazyCatTfaSheet),
           matching: find.byType(TextFormField),
         ),
         '654321',
       );
-      await tester.tap(find.text(l.submit));
+      await tester.tap(find.text(lc.verifyAndLogin));
       await tester.pumpAndSettle();
 
       expect(loginPayloads.length, 2);

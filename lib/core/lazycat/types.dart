@@ -2,6 +2,10 @@ import 'dart:convert';
 
 import 'package:collection/collection.dart';
 
+import 'status.dart';
+import 'tfa.dart';
+
+export 'status.dart';
 export 'targets.dart';
 
 const List<String> lazyCatBaseDomains = <String>[
@@ -72,6 +76,38 @@ final class LazyCatInboundForwardConfig {
   );
 }
 
+final class LazyCatModuleConfig {
+  final bool? notification;
+
+  const LazyCatModuleConfig({this.notification});
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      if (notification != null) 'notification': notification,
+    };
+  }
+
+  LazyCatModuleConfig copyWith({
+    bool? notification,
+    bool clearNotification = false,
+  }) {
+    return LazyCatModuleConfig(
+      notification: clearNotification
+          ? null
+          : (notification ?? this.notification),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other is LazyCatModuleConfig && other.notification == notification);
+  }
+
+  @override
+  int get hashCode => notification.hashCode;
+}
+
 final class LazyCatStartConfig {
   final String profile;
   final String appConfigDir;
@@ -79,6 +115,8 @@ final class LazyCatStartConfig {
   final String deviceName;
   final String deviceModel;
   final LazyCatInboundForwardConfig? inboundForward;
+  final LazyCatModuleConfig? modules;
+  final Map<String, String> extraLogPaths;
 
   const LazyCatStartConfig({
     required this.appConfigDir,
@@ -87,9 +125,12 @@ final class LazyCatStartConfig {
     this.deviceName = '',
     this.deviceModel = '',
     this.inboundForward,
+    this.modules,
+    this.extraLogPaths = const <String, String>{},
   });
 
   Map<String, dynamic> toJson() {
+    final moduleMap = modules?.toJson();
     return <String, dynamic>{
       'profile': profile,
       'appConfigDir': appConfigDir,
@@ -97,6 +138,8 @@ final class LazyCatStartConfig {
       'deviceName': deviceName,
       'deviceModel': deviceModel,
       if (inboundForward != null) 'inboundForward': inboundForward!.toJson(),
+      if (moduleMap != null && moduleMap.isNotEmpty) 'modules': moduleMap,
+      if (extraLogPaths.isNotEmpty) 'extraLogPaths': extraLogPaths,
     };
   }
 
@@ -108,6 +151,9 @@ final class LazyCatStartConfig {
     String? deviceModel,
     LazyCatInboundForwardConfig? inboundForward,
     bool clearInboundForward = false,
+    LazyCatModuleConfig? modules,
+    bool clearModules = false,
+    Map<String, String>? extraLogPaths,
   }) {
     return LazyCatStartConfig(
       profile: profile ?? this.profile,
@@ -118,6 +164,8 @@ final class LazyCatStartConfig {
       inboundForward: clearInboundForward
           ? null
           : (inboundForward ?? this.inboundForward),
+      modules: clearModules ? null : (modules ?? this.modules),
+      extraLogPaths: extraLogPaths ?? this.extraLogPaths,
     );
   }
 
@@ -130,7 +178,9 @@ final class LazyCatStartConfig {
             other.clientClass == clientClass &&
             other.deviceName == deviceName &&
             other.deviceModel == deviceModel &&
-            other.inboundForward == inboundForward);
+            other.inboundForward == inboundForward &&
+            other.modules == modules &&
+            _mapEquals.equals(other.extraLogPaths, extraLogPaths));
   }
 
   @override
@@ -141,6 +191,8 @@ final class LazyCatStartConfig {
     deviceName,
     deviceModel,
     inboundForward,
+    modules,
+    _mapEquals.hash(extraLogPaths),
   );
 
   @override
@@ -388,53 +440,6 @@ final class LazyCatBridgeEvent {
   );
 }
 
-enum LazyCatBoxStatus {
-  unknown,
-  disabled,
-  enabled,
-  connecting,
-  ready,
-  failed;
-
-  static LazyCatBoxStatus parse(Object? value) {
-    if (value == null) {
-      return LazyCatBoxStatus.unknown;
-    }
-    if (value is num) {
-      return switch (value.toInt()) {
-        0 => LazyCatBoxStatus.disabled,
-        1 => LazyCatBoxStatus.enabled,
-        2 => LazyCatBoxStatus.connecting,
-        3 => LazyCatBoxStatus.ready,
-        4 => LazyCatBoxStatus.failed,
-        _ => LazyCatBoxStatus.unknown,
-      };
-    }
-    final normalized = value
-        .toString()
-        .trim()
-        .toUpperCase()
-        .replaceFirst('BOX_STATUS_', '')
-        .replaceFirst('STATUS_', '');
-    return switch (normalized) {
-      'DISABLED' || '0' => LazyCatBoxStatus.disabled,
-      'ENABLED' || '1' => LazyCatBoxStatus.enabled,
-      'CONNECTING' || '2' => LazyCatBoxStatus.connecting,
-      'READY' || '3' => LazyCatBoxStatus.ready,
-      'FAILED' || '4' => LazyCatBoxStatus.failed,
-      _ => LazyCatBoxStatus.unknown,
-    };
-  }
-}
-
-bool isLazyCatTfaRequiredStatus(Object? failedStatus) {
-  if (failedStatus == null) {
-    return false;
-  }
-  final normalized = failedStatus.toString().trim().toUpperCase();
-  return normalized == 'FAILED_LOGIN_TFA_REQUIRE' || normalized == '204';
-}
-
 final class LazyCatBoxInfo {
   final String boxId;
   final String boxName;
@@ -485,7 +490,19 @@ final class LazyCatBoxInfo {
     );
   }
 
-  bool get requiresTfa => isLazyCatTfaRequiredStatus(failedStatus);
+  LazyCatFailedStatus get parsedFailedStatus =>
+      LazyCatFailedStatus.parse(failedStatus);
+
+  bool get requiresTfa => parsedFailedStatus.requiresTfa;
+
+  bool get needsTfaFlow => parsedFailedStatus.needsTfaFlow;
+
+  bool get isNoTrustedDeviceOnline =>
+      parsedFailedStatus.isNoTrustedDeviceOnline;
+
+  bool get isTfaCodeInvalid => parsedFailedStatus.isTfaCodeInvalid;
+
+  bool get isTfaTimeout => parsedFailedStatus.isTfaTimeout;
 
   String get identityKey {
     if (boxId.isNotEmpty) {
@@ -576,6 +593,7 @@ final class LazyCatRuntimeSnapshot {
   final String? bypassExecutable;
   final String? lastError;
   final bool available;
+  final List<LazyCatIncomingTfaPrompt> activeTfaPrompts;
 
   LazyCatRuntimeSnapshot({
     this.phase = LazyCatRuntimePhase.stopped,
@@ -585,8 +603,13 @@ final class LazyCatRuntimeSnapshot {
     this.bypassExecutable,
     this.lastError,
     this.available = false,
+    List<LazyCatIncomingTfaPrompt> activeTfaPrompts =
+        const <LazyCatIncomingTfaPrompt>[],
   }) : boxes = List<LazyCatBoxInfo>.unmodifiable(boxes),
-       domains = List<String>.unmodifiable(domains);
+       domains = List<String>.unmodifiable(domains),
+       activeTfaPrompts = List<LazyCatIncomingTfaPrompt>.unmodifiable(
+         activeTfaPrompts,
+       );
 
   LazyCatRuntimeSnapshot copyWith({
     LazyCatRuntimePhase? phase,
@@ -599,6 +622,7 @@ final class LazyCatRuntimeSnapshot {
     String? lastError,
     bool clearLastError = false,
     bool? available,
+    List<LazyCatIncomingTfaPrompt>? activeTfaPrompts,
   }) {
     return LazyCatRuntimeSnapshot(
       phase: phase ?? this.phase,
@@ -610,6 +634,7 @@ final class LazyCatRuntimeSnapshot {
           : (bypassExecutable ?? this.bypassExecutable),
       lastError: clearLastError ? null : (lastError ?? this.lastError),
       available: available ?? this.available,
+      activeTfaPrompts: activeTfaPrompts ?? this.activeTfaPrompts,
     );
   }
 
@@ -623,7 +648,8 @@ final class LazyCatRuntimeSnapshot {
             _listEquals.equals(other.domains, domains) &&
             other.bypassExecutable == bypassExecutable &&
             other.lastError == lastError &&
-            other.available == available);
+            other.available == available &&
+            _listEquals.equals(other.activeTfaPrompts, activeTfaPrompts));
   }
 
   @override
@@ -635,6 +661,7 @@ final class LazyCatRuntimeSnapshot {
     bypassExecutable,
     lastError,
     available,
+    _listEquals.hash(activeTfaPrompts),
   );
 }
 

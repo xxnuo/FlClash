@@ -515,6 +515,65 @@ void main() {
           bridge.lastStartConfig?.toJson().containsKey('inboundForward'),
           isFalse,
         );
+        expect(firstCfg.modules?.notification, isTrue);
+        expect(
+          firstCfg.extraLogPaths['lfc-client.log'],
+          p.join(root.path, 'lazycat', 'lfc-client.log'),
+        );
+      },
+    );
+
+    test(
+      'uploads logs, tracks unread count, and throttles update checks',
+      () async {
+        final root = Directory.systemTemp.createTempSync('lazycat_ext_act');
+        addTearDown(() => root.deleteSync(recursive: true));
+        await useAppPaths(root);
+        var checkCalls = 0;
+        final bridge = FakeLazyCatBridge();
+        installLazyCatServiceMocks(
+          bridge,
+          onSystemUpdateCheck: () => checkCalls++,
+        );
+        final manager = LazyCatRuntimeManager(bridge: bridge);
+        final container = ProviderContainer(
+          overrides: [
+            lazyCatRuntimeManagerProvider.overrideWithValue(manager),
+            isDeveloperBuildProvider.overrideWithValue(false),
+          ],
+        );
+        addTearDown(() async {
+          container.dispose();
+          await manager.dispose();
+        });
+        container.listen(lazyCatSettingProvider, (_, _) {});
+        container.listen(lazyCatRuntimeProvider, (_, _) {});
+
+        final action = container.read(lazyCatActionProvider.notifier);
+        await action.setEnabled(true);
+        expect((await action.uploadLogs(issueContent: 'bug')).id, 'u-9');
+        expect(
+          File(p.join(root.path, 'lazycat', 'lfc-client.log')).existsSync(),
+          isTrue,
+        );
+        expect((await action.loadMessages(includeTfa: false)).unreadCount, 1);
+        expect(container.read(lazyCatUnreadCountProvider), 1);
+        expect(await action.handleNoTrustDevice('b1', 5, accept: true), isTrue);
+        expect(container.read(lazyCatUnreadCountProvider), 0);
+
+        final t0 = DateTime.utc(2026, 6, 1, 10);
+        await action.checkBoxSystemUpdate('b1', now: t0);
+        await action.checkBoxSystemUpdate(
+          'b1',
+          now: t0.add(const Duration(hours: 2)),
+        );
+        expect(checkCalls, 1);
+        await action.checkBoxSystemUpdate('b1', force: true, now: t0);
+        expect(checkCalls, 2);
+        expect(
+          container.read(lazyCatUpdateStatesProvider)['b1']?.hasUpdate,
+          isTrue,
+        );
       },
     );
   });

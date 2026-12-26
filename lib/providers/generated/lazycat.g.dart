@@ -152,6 +152,130 @@ final class LazyCatPatchArgProvider
 
 String _$lazyCatPatchArgHash() => r'aaca641543e15c092cec9e6b975b5507b9022756';
 
+@ProviderFor(LazyCatUpdateStates)
+final lazyCatUpdateStatesProvider = LazyCatUpdateStatesProvider._();
+
+final class LazyCatUpdateStatesProvider
+    extends
+        $NotifierProvider<
+          LazyCatUpdateStates,
+          Map<String, LazyCatSystemUpdateCheckResult>
+        > {
+  LazyCatUpdateStatesProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'lazyCatUpdateStatesProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$lazyCatUpdateStatesHash();
+
+  @$internal
+  @override
+  LazyCatUpdateStates create() => LazyCatUpdateStates();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(
+    Map<String, LazyCatSystemUpdateCheckResult> value,
+  ) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride:
+          $SyncValueProvider<Map<String, LazyCatSystemUpdateCheckResult>>(
+            value,
+          ),
+    );
+  }
+}
+
+String _$lazyCatUpdateStatesHash() =>
+    r'31d5822509947d0c56d8c1ceed74a3139afef36a';
+
+abstract class _$LazyCatUpdateStates
+    extends $Notifier<Map<String, LazyCatSystemUpdateCheckResult>> {
+  Map<String, LazyCatSystemUpdateCheckResult> build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref =
+        this.ref
+            as $Ref<
+              Map<String, LazyCatSystemUpdateCheckResult>,
+              Map<String, LazyCatSystemUpdateCheckResult>
+            >;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<
+                Map<String, LazyCatSystemUpdateCheckResult>,
+                Map<String, LazyCatSystemUpdateCheckResult>
+              >,
+              Map<String, LazyCatSystemUpdateCheckResult>,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
+@ProviderFor(LazyCatUnreadCount)
+final lazyCatUnreadCountProvider = LazyCatUnreadCountProvider._();
+
+final class LazyCatUnreadCountProvider
+    extends $NotifierProvider<LazyCatUnreadCount, int> {
+  LazyCatUnreadCountProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'lazyCatUnreadCountProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$lazyCatUnreadCountHash();
+
+  @$internal
+  @override
+  LazyCatUnreadCount create() => LazyCatUnreadCount();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(int value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<int>(value),
+    );
+  }
+}
+
+String _$lazyCatUnreadCountHash() =>
+    r'2b3796437f27382d479d29b5e0e58ec3be20c95f';
+
+abstract class _$LazyCatUnreadCount extends $Notifier<int> {
+  int build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<int, int>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<int, int>,
+              int,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
 @ProviderFor(LazyCatAction)
 final lazyCatActionProvider = LazyCatActionProvider._();
 
@@ -184,7 +308,7 @@ final class LazyCatActionProvider
   }
 }
 
-String _$lazyCatActionHash() => r'620b00454a0a3152debea936dc0f9f8fd4110868';
+String _$lazyCatActionHash() => r'524ae88332651b050617702f704723380dccddfe';
 
 abstract class _$LazyCatAction extends $Notifier<void> {
   void build();

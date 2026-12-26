@@ -1,20 +1,19 @@
 import 'dart:async';
 import 'dart:collection';
-import 'dart:convert';
-import 'dart:io';
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:flutter/foundation.dart';
-import 'package:path/path.dart' as p;
 
 import 'bridge.dart';
+import 'log_upload.dart';
+import 'messages.dart';
 import 'shell_api.dart';
+import 'tfa.dart';
 import 'types.dart';
 
 const _maxRuntimeLogLines = 300;
 const _maxBoxLogLines = 200;
-const _maxRizhiFiles = 2;
 
 typedef LazyCatBackoffCalculator = Duration Function(int attempt);
 typedef LazyCatPlatformEventHandler =
@@ -50,6 +49,11 @@ final class LazyCatRuntimeManager {
   final ValueNotifier<LazyCatRuntimeSnapshot> _snapshotNotifier;
   final _snapshotController =
       StreamController<LazyCatRuntimeSnapshot>.broadcast();
+  final _tfaPromptController =
+      StreamController<LazyCatIncomingTfaPrompt>.broadcast();
+  final _closedDialogController = StreamController<int>.broadcast();
+  final _notificationController =
+      StreamController<LazyCatNotificationEvent>.broadcast();
   final _runtimeLogs = Queue<String>();
   final _boxLogs = <String, Queue<String>>{};
 
@@ -62,6 +66,7 @@ final class LazyCatRuntimeManager {
   String? _boxEventsStreamId;
   int _generation = 0;
   int _reconnectAttempt = 0;
+  int _nextDialogId = 1;
   bool _desiredRunning = false;
   bool _disposed = false;
 
@@ -98,7 +103,44 @@ final class LazyCatRuntimeManager {
     commonPrint.log(message, logLevel: level);
   }
 
+  LazyCatBridge get bridge => _bridge;
+
+  LazyCatShellApi get shellApi => _shellApi;
+
+  String? get activeConfigDir => _activeConfig?.appConfigDir;
+
+  Stream<LazyCatIncomingTfaPrompt> get tfaPrompts =>
+      _tfaPromptController.stream;
+
+  Stream<int> get closedDialogs => _closedDialogController.stream;
+
+  Stream<LazyCatNotificationEvent> get notifications =>
+      _notificationController.stream;
+
+  Stream<LazyCatBridgeEvent> get bridgeEvents => _bridge.events;
+
   List<String> get recentLogs => List<String>.unmodifiable(_runtimeLogs);
+
+  void dismissTfaPrompt(int dialogId) {
+    if (_disposed) {
+      return;
+    }
+    final remaining = snapshot.activeTfaPrompts
+        .where((prompt) => prompt.dialogId != dialogId)
+        .toList();
+    if (remaining.length == snapshot.activeTfaPrompts.length) {
+      return;
+    }
+    _publish(snapshot.copyWith(activeTfaPrompts: remaining));
+  }
+
+  String buildDiagnosticSummary({String? appVersion}) {
+    return buildLazyCatDiagnosticSummary(
+      snapshot,
+      _runtimeLogs,
+      appVersion: appVersion,
+    );
+  }
 
   Future<String> readBoxDiagnosticLogs(
     LazyCatBoxInfo box, {
@@ -130,7 +172,10 @@ final class LazyCatRuntimeManager {
       sections.add('=== Bridge Logs ===\n${_runtimeLogs.join('\n')}');
     }
 
-    final rizhiTail = await _readRizhiTail(maxLines: maxRizhiLines);
+    final rizhiTail = await readLazyCatRizhiTail(
+      _activeConfig?.appConfigDir ?? '',
+      maxLines: maxRizhiLines,
+    );
     if (rizhiTail.isNotEmpty) {
       sections.add('=== Sidecar File Logs ===\n$rizhiTail');
     }
@@ -217,6 +262,7 @@ final class LazyCatRuntimeManager {
             extraDomains: _extraDomains,
           ),
           clearLastError: true,
+          activeTfaPrompts: const <LazyCatIncomingTfaPrompt>[],
         ),
       );
     }
@@ -328,6 +374,9 @@ final class LazyCatRuntimeManager {
     }
     _snapshotNotifier.dispose();
     await _snapshotController.close();
+    await _tfaPromptController.close();
+    await _closedDialogController.close();
+    await _notificationController.close();
   }
 
   Future<void> _startInternal(
@@ -499,6 +548,8 @@ final class LazyCatRuntimeManager {
 
     if (event.requiresReply) {
       unawaited(_handleReplyRequiredEvent(event));
+    } else {
+      _handleBuiltInPlatformEvent(event);
     }
   }
 
@@ -512,6 +563,11 @@ final class LazyCatRuntimeManager {
           return;
         }
       }
+      final builtInReply = _handleBuiltInPlatformEvent(event);
+      if (builtInReply != null) {
+        await _bridge.resolveEvent(event.id, builtInReply);
+        return;
+      }
       // Reject promptly so hportal does not stall for its 30s reply timeout.
       await _bridge.rejectEvent(
         event.id,
@@ -523,6 +579,59 @@ final class LazyCatRuntimeManager {
         '[lazycat] failed to reply to event ${event.id}: $error',
         level: LogLevel.warning,
       );
+    }
+  }
+
+  Map<String, dynamic>? _handleBuiltInPlatformEvent(LazyCatBridgeEvent event) {
+    final payload = event.payload ?? const <String, dynamic>{};
+    switch (event.type) {
+      case 'ui.showTFA':
+        final dialogId = _nextDialogId++;
+        final tfaCode =
+            (payload['tfaCode'] ?? payload['tfa_code'] ?? payload['code'] ?? '')
+                .toString();
+        final boxName = (payload['boxName'] ?? payload['box_name'] ?? '')
+            .toString();
+        final prompt = LazyCatIncomingTfaPrompt(
+          dialogId: dialogId,
+          tfaCode: tfaCode,
+          boxName: boxName,
+          receivedAt: DateTime.now().toUtc(),
+        );
+        _publish(
+          snapshot.copyWith(
+            activeTfaPrompts: <LazyCatIncomingTfaPrompt>[
+              ...snapshot.activeTfaPrompts,
+              prompt,
+            ],
+          ),
+        );
+        if (!_tfaPromptController.isClosed) {
+          _tfaPromptController.add(prompt);
+        }
+        return <String, dynamic>{'dialogId': dialogId};
+      case 'ui.closeDialog':
+        final rawId = payload['dialogId'] ?? payload['dialog_id'];
+        final dialogId = rawId is int
+            ? rawId
+            : (rawId is num
+                  ? rawId.toInt()
+                  : int.tryParse(rawId?.toString() ?? ''));
+        if (dialogId != null) {
+          dismissTfaPrompt(dialogId);
+          if (!_closedDialogController.isClosed) {
+            _closedDialogController.add(dialogId);
+          }
+        }
+        return const <String, dynamic>{};
+      case 'notification.notify':
+        final notification = LazyCatNotificationEvent.fromPayload(payload);
+        if (!_notificationController.isClosed) {
+          _notificationController.add(notification);
+        }
+        return const <String, dynamic>{};
+      default:
+        return null;
     }
   }
 
@@ -634,59 +743,6 @@ final class LazyCatRuntimeManager {
       while (queue.length > _maxBoxLogLines) {
         queue.removeFirst();
       }
-    }
-  }
-
-  Future<String> _readRizhiTail({required int maxLines}) async {
-    final configDir = _activeConfig?.appConfigDir ?? '';
-    if (configDir.isEmpty || maxLines <= 0) {
-      return '';
-    }
-    final rizhiDir = Directory(p.join(configDir, 'rizhi'));
-    try {
-      if (!await rizhiDir.exists()) {
-        return '';
-      }
-      final files = <(File file, DateTime modified)>[];
-      await for (final entity in rizhiDir.list(followLinks: false)) {
-        if (entity is! File) {
-          continue;
-        }
-        try {
-          final stat = await entity.stat();
-          files.add((entity, stat.modified));
-        } catch (_) {}
-      }
-      if (files.isEmpty) {
-        return '';
-      }
-      files.sort((a, b) => b.$2.compareTo(a.$2));
-      final chunks = <String>[];
-      var remaining = maxLines;
-      for (final (file, _) in files.take(_maxRizhiFiles)) {
-        if (remaining <= 0) {
-          break;
-        }
-        try {
-          final bytes = await file.readAsBytes();
-          final text = utf8.decode(bytes, allowMalformed: true);
-          final lines = const LineSplitter()
-              .convert(text)
-              .where((line) => line.trim().isNotEmpty)
-              .toList();
-          if (lines.isEmpty) {
-            continue;
-          }
-          final tail = lines.length > remaining
-              ? lines.sublist(lines.length - remaining)
-              : lines;
-          remaining -= tail.length;
-          chunks.add('--- ${p.basename(file.path)} ---\n${tail.join('\n')}');
-        } catch (_) {}
-      }
-      return chunks.join('\n\n');
-    } catch (_) {
-      return '';
     }
   }
 

@@ -12,6 +12,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'lazycat_tfa_sheet.dart';
+import 'lazycat_update_sheet.dart';
+import 'lazycat_upload_log_sheet.dart';
+
 String lazyCatBoxDisplayName(LazyCatBoxInfo box) {
   if (box.boxName.isNotEmpty) {
     return box.boxName;
@@ -104,6 +108,122 @@ class LazyCatBoxActionSheet extends ConsumerWidget {
     );
   }
 
+  Widget _buildActionsSection(
+    BuildContext context,
+    WidgetRef ref,
+    LazyCatBoxInfo box,
+    LazyCatL10n lc,
+  ) {
+    final id = box.boxId.isNotEmpty ? box.boxId : box.identityKey;
+    final isDisabled = box.status == LazyCatBoxStatus.disabled;
+    final updateState = ref.watch(
+      lazyCatUpdateStatesProvider.select(
+        (states) => box.boxId.isNotEmpty ? states[box.boxId] : null,
+      ),
+    );
+    final hasUpdate = updateState?.hasUpdate ?? false;
+    final updateBadge = (updateState?.update?.targetVersion.isNotEmpty ?? false)
+        ? updateState!.update!.targetVersion
+        : lc.updateAvailableBadge;
+    return generateSection(
+      last: true,
+      items: [
+        ListItem(
+          leading: const GlyphIcon(AppGlyphs.autoCheckUpdate),
+          title: Text(lc.systemUpdate),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: infoSectionContentGap,
+            children: [
+              if (hasUpdate)
+                RecordLabel(label: updateBadge, tone: RecordTone.warning),
+              const GlyphIcon(AppGlyphs.chevronForward),
+            ],
+          ),
+          onTap: () => unawaited(
+            showNestedSheet<void>(
+              context,
+              builder: (_) => LazyCatSystemUpdateSheet(box: box),
+            ),
+          ),
+        ),
+        ListItem(
+          leading: const GlyphIcon(AppGlyphs.logs),
+          title: Text(lc.viewLogs),
+          trailing: const GlyphIcon(AppGlyphs.chevronForward),
+          onTap: () => unawaited(
+            showNestedSheet<void>(
+              context,
+              builder: (_) => LazyCatBoxLogsSheet(box: box),
+            ),
+          ),
+        ),
+        ListItem(
+          leading: const GlyphIcon(AppGlyphs.upload),
+          title: Text(lc.uploadLogsShort),
+          trailing: const GlyphIcon(AppGlyphs.chevronForward),
+          onTap: () => unawaited(
+            showFormSheet<void>(
+              context: context,
+              builder: (_) => LazyCatUploadLogSheet(box: box),
+            ),
+          ),
+        ),
+        if (!box.isDefaultBox)
+          ListItem(
+            leading: const GlyphIcon(AppGlyphs.star),
+            title: Text(lc.setDefault),
+            onTap: () => unawaited(
+              _runAction(
+                context,
+                () =>
+                    ref.read(lazyCatActionProvider.notifier).setDefaultBox(id),
+                closeAfter: true,
+              ),
+            ),
+          ),
+        ListItem(
+          leading: GlyphIcon(
+            isDisabled ? AppGlyphs.toggleOn : AppGlyphs.toggle,
+          ),
+          title: Text(isDisabled ? lc.enableBox : lc.disableBox),
+          onTap: () => unawaited(
+            _runAction(
+              context,
+              () => ref
+                  .read(lazyCatActionProvider.notifier)
+                  .setBoxEnabled(id, isDisabled),
+              closeAfter: true,
+            ),
+          ),
+        ),
+        ListItem(
+          leading: GlyphIcon(AppGlyphs.power, color: context.colorScheme.error),
+          title: Text(
+            lc.logout,
+            style: AppTextStyle.body
+                .of(context)
+                .copyWith(color: context.colorScheme.error),
+          ),
+          onTap: () => unawaited(_confirmLogout(context, ref, box)),
+        ),
+        ListItem(
+          leading: GlyphIcon(
+            AppGlyphs.delete,
+            color: context.colorScheme.error,
+          ),
+          title: Text(
+            lc.deleteBox,
+            style: AppTextStyle.body
+                .of(context)
+                .copyWith(color: context.colorScheme.error),
+          ),
+          onTap: () => unawaited(_confirmDelete(context, ref, box)),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.appLocalizations;
@@ -117,9 +237,7 @@ class LazyCatBoxActionSheet extends ConsumerWidget {
       );
     }
     final name = lazyCatBoxDisplayName(box);
-    final id = box.boxId.isNotEmpty ? box.boxId : box.identityKey;
     final (statusLabel, _) = lazyCatBoxStatusPresentation(box.status, lc);
-    final isDisabled = box.status == LazyCatBoxStatus.disabled;
     return DetailSheet(
       title: name,
       child: Builder(
@@ -144,77 +262,7 @@ class LazyCatBoxActionSheet extends ConsumerWidget {
                   ),
               ],
             ),
-            generateSection(
-              last: true,
-              items: [
-                ListItem(
-                  leading: const GlyphIcon(AppGlyphs.logs),
-                  title: Text(lc.viewLogs),
-                  trailing: const GlyphIcon(AppGlyphs.chevronForward),
-                  onTap: () => unawaited(
-                    showNestedSheet<void>(
-                      context,
-                      builder: (_) => LazyCatBoxLogsSheet(box: box),
-                    ),
-                  ),
-                ),
-                if (!box.isDefaultBox)
-                  ListItem(
-                    leading: const GlyphIcon(AppGlyphs.star),
-                    title: Text(lc.setDefault),
-                    onTap: () => unawaited(
-                      _runAction(
-                        context,
-                        () => ref
-                            .read(lazyCatActionProvider.notifier)
-                            .setDefaultBox(id),
-                        closeAfter: true,
-                      ),
-                    ),
-                  ),
-                ListItem(
-                  leading: GlyphIcon(
-                    isDisabled ? AppGlyphs.toggleOn : AppGlyphs.toggle,
-                  ),
-                  title: Text(isDisabled ? lc.enableBox : lc.disableBox),
-                  onTap: () => unawaited(
-                    _runAction(
-                      context,
-                      () => ref
-                          .read(lazyCatActionProvider.notifier)
-                          .setBoxEnabled(id, isDisabled),
-                      closeAfter: true,
-                    ),
-                  ),
-                ),
-                ListItem(
-                  leading: GlyphIcon(
-                    AppGlyphs.power,
-                    color: context.colorScheme.error,
-                  ),
-                  title: Text(
-                    lc.logout,
-                    style: AppTextStyle.body
-                        .of(context)
-                        .copyWith(color: context.colorScheme.error),
-                  ),
-                  onTap: () => unawaited(_confirmLogout(context, ref, box)),
-                ),
-                ListItem(
-                  leading: GlyphIcon(
-                    AppGlyphs.delete,
-                    color: context.colorScheme.error,
-                  ),
-                  title: Text(
-                    lc.deleteBox,
-                    style: AppTextStyle.body
-                        .of(context)
-                        .copyWith(color: context.colorScheme.error),
-                  ),
-                  onTap: () => unawaited(_confirmDelete(context, ref, box)),
-                ),
-              ],
-            ),
+            _buildActionsSection(context, ref, box, lc),
           ],
         ),
       ),
@@ -279,7 +327,31 @@ class _LazyCatBoxLogsSheetState extends ConsumerState<LazyCatBoxLogsSheet> {
       child: NullStatusSwitcher(
         isLoading: _loading,
         child: !hasLogs
-            ? Center(child: Text(lc.noLogs))
+            ? Builder(
+                builder: (context) => SectionsView(
+                  bottom: context.listInsets.margin,
+                  children: [
+                    generateSection(
+                      last: true,
+                      items: [
+                        ListItem(title: Text(lc.noLogs)),
+                        ListItem(
+                          leading: const GlyphIcon(AppGlyphs.upload),
+                          title: Text(lc.uploadLogsShort),
+                          trailing: const GlyphIcon(AppGlyphs.chevronForward),
+                          onTap: () => unawaited(
+                            showFormSheet<void>(
+                              context: context,
+                              builder: (_) =>
+                                  LazyCatUploadLogSheet(box: widget.box),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              )
             : Builder(
                 builder: (context) => SectionsView(
                   bottom: context.listInsets.margin,
@@ -290,6 +362,18 @@ class _LazyCatBoxLogsSheetState extends ConsumerState<LazyCatBoxLogsSheet> {
                           leading: const GlyphIcon(AppGlyphs.copy),
                           title: Text(lc.copyLogs),
                           onTap: () => unawaited(dialogs.copy(_logs)),
+                        ),
+                        ListItem(
+                          leading: const GlyphIcon(AppGlyphs.upload),
+                          title: Text(lc.uploadLogsShort),
+                          trailing: const GlyphIcon(AppGlyphs.chevronForward),
+                          onTap: () => unawaited(
+                            showFormSheet<void>(
+                              context: context,
+                              builder: (_) =>
+                                  LazyCatUploadLogSheet(box: widget.box),
+                            ),
+                          ),
                         ),
                       ],
                     ),
@@ -360,7 +444,6 @@ class _LazyCatLoginSheetState extends ConsumerState<LazyCatLoginSheet> {
     if (_submitting) {
       return;
     }
-    final l = context.appLocalizations;
     final lc = LazyCatL10n.of(context);
     final validationError = _validate(context);
     if (validationError != null) {
@@ -379,48 +462,42 @@ class _LazyCatLoginSheetState extends ConsumerState<LazyCatLoginSheet> {
     final action = ref.read(lazyCatActionProvider.notifier);
 
     try {
-      var result = await action.login(
+      final result = await action.login(
         boxNameOrId: boxNameOrId,
         userName: userName,
         password: password,
       );
-      if (isLazyCatTfaRequiredStatus(result.failedStatus)) {
-        if (!mounted) {
-          return;
-        }
-        setState(() => _submitting = false);
-        final code = await dialogs.showCommonDialog<String>(
-          context: context,
-          child: InputDialog(
-            title: lc.tfaTitle,
-            value: '',
-            labelText: lc.tfaCode,
-            hintText: lc.tfaHint,
-            validator: (value) => value == null || value.trim().isEmpty
-                ? l.emptyTip(lc.tfaCode)
-                : null,
-          ),
-        );
-        if (code == null || code.trim().isEmpty || !mounted) {
-          return;
-        }
-        setState(() => _submitting = true);
-        result = await action.login(
-          boxNameOrId: boxNameOrId,
-          userName: userName,
-          password: password,
-          tfaCode: code.trim(),
-        );
-      }
       if (!mounted) {
         return;
       }
-      if (result.status == LazyCatBoxStatus.failed ||
-          isLazyCatTfaRequiredStatus(result.failedStatus)) {
+      if (result.needsTfaFlow) {
+        setState(() => _submitting = false);
+        final tfaResult = await showFormSheet<LazyCatBoxInfo>(
+          context: context,
+          builder: (_) => LazyCatTfaSheet(
+            boxNameOrId: boxNameOrId,
+            boxId: result.boxId.isNotEmpty ? result.boxId : boxNameOrId,
+            userName: userName,
+            password: password,
+            initialNoTrustedDevice: result.isNoTrustedDeviceOnline,
+          ),
+        );
+        if (tfaResult != null && mounted) {
+          Navigator.of(context).pop(tfaResult);
+        }
+        return;
+      }
+      if (result.status == LazyCatBoxStatus.failed) {
+        final mapped = lazyCatFailedStatusMessage(
+          result.parsedFailedStatus,
+          lc,
+        );
         setState(() {
-          _error = result.statusReason.isNotEmpty
-              ? result.statusReason
-              : lc.loginFailed;
+          _error =
+              mapped ??
+              (result.statusReason.isNotEmpty
+                  ? result.statusReason
+                  : lc.loginFailed);
         });
         return;
       }

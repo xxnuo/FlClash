@@ -126,6 +126,7 @@ class FakeLazyCatBridge implements LazyCatBridge {
   final rejected = <Map<String, Object?>>[];
   final resolved = <Map<String, Object?>>[];
   final shellCalls = <({String method, Map<String, dynamic> payload})>[];
+  final cancelledStreams = <String>[];
 
   bool available = true;
   int startCount = 0;
@@ -135,6 +136,7 @@ class FakeLazyCatBridge implements LazyCatBridge {
   List<LazyCatBoxInfo> boxes = const [];
   Future<Map<String, dynamic>> Function(String, Map<String, dynamic>)?
   onShellApi;
+  Future<String> Function(String, Map<String, dynamic>)? onSubscribeStream;
 
   @override
   String? get executablePath => '/opt/flclash/lzc-bridge';
@@ -151,6 +153,55 @@ class FakeLazyCatBridge implements LazyCatBridge {
   void emitLog(String line) {
     if (!logsCtrl.isClosed) {
       logsCtrl.add(line);
+    }
+  }
+
+  void emitStreamData(
+    String streamId,
+    Map<String, dynamic> data, {
+    String id = 'stream-data',
+  }) {
+    if (!eventsCtrl.isClosed) {
+      eventsCtrl.add(
+        LazyCatBridgeEvent(
+          id: id,
+          kind: 'stream',
+          type: 'stream.data',
+          streamId: streamId,
+          payload: <String, dynamic>{'data': data},
+        ),
+      );
+    }
+  }
+
+  void emitStreamEnd(String streamId, {String id = 'stream-end'}) {
+    if (!eventsCtrl.isClosed) {
+      eventsCtrl.add(
+        LazyCatBridgeEvent(
+          id: id,
+          kind: 'stream',
+          type: 'stream.end',
+          streamId: streamId,
+        ),
+      );
+    }
+  }
+
+  void emitStreamError(
+    String streamId,
+    String error, {
+    String id = 'stream-error',
+  }) {
+    if (!eventsCtrl.isClosed) {
+      eventsCtrl.add(
+        LazyCatBridgeEvent(
+          id: id,
+          kind: 'stream',
+          type: 'stream.error',
+          streamId: streamId,
+          payload: <String, dynamic>{'error': error},
+        ),
+      );
     }
   }
 
@@ -226,11 +277,17 @@ class FakeLazyCatBridge implements LazyCatBridge {
     Map<String, dynamic> payload,
   ) async {
     shellCalls.add((method: method, payload: payload));
+    if (onSubscribeStream != null) {
+      return onSubscribeStream!(method, payload);
+    }
     return '77';
   }
 
   @override
-  Future<bool> cancelStream(String streamId) async => true;
+  Future<bool> cancelStream(String streamId) async {
+    cancelledStreams.add(streamId);
+    return true;
+  }
 
   @override
   Future<bool> resolveEvent(String id, Map<String, dynamic> payload) async {
@@ -255,4 +312,100 @@ class FakeLazyCatBridge implements LazyCatBridge {
     await exitCtrl.close();
     await logsCtrl.close();
   }
+}
+
+void installLazyCatServiceMocks(
+  FakeLazyCatBridge bridge, {
+  void Function()? onSystemUpdateCheck,
+}) {
+  bridge.onShellApi = (method, payload) async {
+    if (method == LazyCatShellApi.queryBoxListMethod) {
+      return {
+        'ok': true,
+        'response': {
+          'boxes': [
+            {'boxId': 'b1', 'boxName': 'home', 'status': 2},
+          ],
+        },
+      };
+    }
+    if (method == LazyCatShellApi.queryLzcServerMethod) {
+      return const {
+        'ok': true,
+        'response': {'server': 'hlogs.test'},
+      };
+    }
+    if (method == LazyCatShellApi.uploadDebugInfoMethod) {
+      return const {
+        'ok': true,
+        'response': {'id': 'u-9', 'boxId': 'b1'},
+      };
+    }
+    if (method == LazyCatShellApi.queryOsStatusMethod) {
+      return const {
+        'ok': true,
+        'response': {'status': 'Normal'},
+      };
+    }
+    if (method == LazyCatShellApi.boxServiceCallMethod) {
+      return switch (payload['method']) {
+        LazyCatAuthService.trustDeviceMethod => const {
+          'ok': true,
+          'response': {'status': 'DEVICE_TRUSTED'},
+        },
+        LazyCatAuthService.queryUserRoleMethod => const {
+          'ok': true,
+          'response': {'role': 'USER'},
+        },
+        _ => const {'ok': true, 'response': <String, dynamic>{}},
+      };
+    }
+    if (method == LazyCatShellApi.boxHttpRequestMethod) {
+      final path = payload['path'];
+      if (path == LazyCatMessageService.unreadMessagesPath) {
+        return const {
+          'ok': true,
+          'response': {
+            'statusCode': 200,
+            'body': [
+              {'id': 5, 'messageType': 7, 'title': 'Trust?', 'readTime': 0},
+            ],
+          },
+        };
+      }
+      if (path == LazyCatMessageService.readMessagesPath) {
+        return const {
+          'ok': true,
+          'response': {'statusCode': 200, 'body': <Object>[]},
+        };
+      }
+      if (path == LazyCatSystemUpdateService.checkPath) {
+        onSystemUpdateCheck?.call();
+        return const {
+          'ok': true,
+          'response': {
+            'statusCode': 200,
+            'body': {
+              'info': {'currentVersion': '1.0'},
+              'update': {'targetVersion': '1.1', 'updateOs': true},
+            },
+          },
+        };
+      }
+      if (path == LazyCatSystemUpdateService.installPath) {
+        return const {
+          'ok': true,
+          'response': {'statusCode': 202},
+        };
+      }
+      return const {
+        'ok': true,
+        'response': {
+          'statusCode': 200,
+          'body': {'success': true, 'enabled': true, 'currentVersion': '1.0'},
+        },
+      };
+    }
+    return const {'ok': true, 'response': <String, dynamic>{}};
+  };
 }

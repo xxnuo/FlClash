@@ -10,7 +10,9 @@ import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'lazycat_messages_sheet.dart';
 import 'lazycat_sheets.dart';
+import 'lazycat_upload_log_sheet.dart';
 
 class LazyCatEntry extends StatelessWidget {
   const LazyCatEntry({super.key});
@@ -84,6 +86,20 @@ class _LazyCatViewState extends ConsumerState<LazyCatView> {
     );
   }
 
+  Future<void> _handleOpenMessages() async {
+    await showNestedSheet<void>(
+      context,
+      builder: (_) => const LazyCatMessagesSheet(),
+    );
+  }
+
+  Future<void> _handleUploadLogs() async {
+    await showFormSheet<void>(
+      context: context,
+      builder: (_) => const LazyCatUploadLogSheet(),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final lc = LazyCatL10n.of(context);
@@ -114,6 +130,13 @@ class _LazyCatViewState extends ConsumerState<LazyCatView> {
             externalClient: _externalClient,
             onToggleComplete: _probeExternalClient,
           ),
+          if (isRunning && snapshot.activeTfaPrompts.isNotEmpty)
+            _ActiveTfaSection(prompts: snapshot.activeTfaPrompts),
+          if (isRunning)
+            _QuickActionsSection(
+              onOpenMessages: _handleOpenMessages,
+              onUploadLogs: _handleUploadLogs,
+            ),
           if (isRunning) _BoxesSection(onAddBox: _handleAddBox),
           const _TargetsSection(),
         ],
@@ -284,6 +307,99 @@ class _StatusSection extends ConsumerWidget {
   }
 }
 
+class _ActiveTfaSection extends ConsumerWidget {
+  const _ActiveTfaSection({required this.prompts});
+
+  final List<LazyCatIncomingTfaPrompt> prompts;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final lc = LazyCatL10n.of(context);
+    return generateSection(
+      title: lc.tfaActiveCodesTitle,
+      items: [
+        for (final prompt in prompts)
+          ListItem(
+            key: ValueKey('tfa-${prompt.dialogId}'),
+            leading: const GlyphIcon(AppGlyphs.key),
+            title: Text(
+              formatLazyCatTfaCode(prompt.tfaCode),
+              style: AppTextStyle.headline
+                  .of(context, emphasized: true)
+                  .toTabular,
+            ),
+            subtitle: prompt.boxName.isNotEmpty
+                ? Text('${prompt.boxName} · ${lc.tfaTapToCopy}')
+                : Text(lc.tfaTapToCopy),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: infoSectionContentGap,
+              children: [
+                const GlyphIcon(AppGlyphs.copy, size: listBadgeGlyphSize),
+                IconButton(
+                  tooltip: lc.dismiss,
+                  onPressed: () {
+                    ref
+                        .read(lazyCatActionProvider.notifier)
+                        .dismissTfaPrompt(prompt.dialogId);
+                  },
+                  icon: const GlyphIcon(
+                    AppGlyphs.close,
+                    size: listBadgeGlyphSize,
+                  ),
+                ),
+              ],
+            ),
+            onTap: () => unawaited(dialogs.copy(prompt.tfaCode)),
+          ),
+      ],
+    );
+  }
+}
+
+class _QuickActionsSection extends ConsumerWidget {
+  const _QuickActionsSection({
+    required this.onOpenMessages,
+    required this.onUploadLogs,
+  });
+
+  final Future<void> Function() onOpenMessages;
+  final Future<void> Function() onUploadLogs;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final lc = LazyCatL10n.of(context);
+    final unread = ref.watch(lazyCatUnreadCountProvider);
+    return generateSection(
+      items: [
+        ListItem(
+          leading: const GlyphIcon(AppGlyphs.send),
+          title: Text(lc.messagesCenter),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: infoSectionContentGap,
+            children: [
+              if (unread > 0)
+                RecordLabel(
+                  label: lc.unreadCount(unread),
+                  tone: RecordTone.error,
+                ),
+              const GlyphIcon(AppGlyphs.chevronForward),
+            ],
+          ),
+          onTap: () => unawaited(onOpenMessages()),
+        ),
+        ListItem(
+          leading: const GlyphIcon(AppGlyphs.upload),
+          title: Text(lc.uploadLogs),
+          trailing: const GlyphIcon(AppGlyphs.chevronForward),
+          onTap: () => unawaited(onUploadLogs()),
+        ),
+      ],
+    );
+  }
+}
+
 class _BoxesSection extends ConsumerWidget {
   const _BoxesSection({required this.onAddBox});
 
@@ -311,14 +427,20 @@ class _BoxesSection extends ConsumerWidget {
   }
 }
 
-class _BoxItem extends StatelessWidget {
+class _BoxItem extends ConsumerWidget {
   const _BoxItem({required this.box, super.key});
 
   final LazyCatBoxInfo box;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final lc = LazyCatL10n.of(context);
+    final hasUpdate = ref.watch(
+      lazyCatUpdateStatesProvider.select(
+        (states) =>
+            box.boxId.isNotEmpty && (states[box.boxId]?.hasUpdate ?? false),
+      ),
+    );
     final (statusLabel, tone) = lazyCatBoxStatusPresentation(box.status, lc);
     final subtitleParts = <String>[
       if (box.boxDomain.isNotEmpty) box.boxDomain,
@@ -334,6 +456,11 @@ class _BoxItem extends StatelessWidget {
           ),
           if (box.isDefaultBox)
             RecordLabel(label: lc.defaultBox, tone: RecordTone.success),
+          if (hasUpdate)
+            RecordLabel(
+              label: lc.updateAvailableBadge,
+              tone: RecordTone.warning,
+            ),
         ],
       ),
       subtitle: subtitleParts.isEmpty ? null : Text(subtitleParts.join(' · ')),
