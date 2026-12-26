@@ -12,9 +12,15 @@ case "${PLATFORM:-}:${ARCH:-}" in
   *) echo "::error::Unknown platform/arch ${PLATFORM:-}:${ARCH:-}"; exit 1 ;;
 esac
 
+repo="${LZC_BRIDGE_REPO:-$GITHUB_REPOSITORY}"
+if [ -z "${GH_TOKEN:-}" ]; then
+  echo "::error::GH_TOKEN (secrets.LZC_BRIDGE_TOKEN) is required to download $asset from $repo"
+  exit 1
+fi
+
 rm -rf .tmp/lzc-bridge/dl .tmp/lzc-bridge/dist
 mkdir -p .tmp/lzc-bridge/dl .tmp/lzc-bridge/dist
-gh release download "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" -D .tmp/lzc-bridge/dl -p "$asset" -p SHA256SUMS
+gh release download "$RELEASE_TAG" -R "$repo" -D .tmp/lzc-bridge/dl -p "$asset" -p SHA256SUMS
 (cd .tmp/lzc-bridge/dl && grep "  $asset\$" SHA256SUMS | sha256sum -c -)
 tar -xzf ".tmp/lzc-bridge/dl/$asset" -C .tmp/lzc-bridge/dist
 rm -rf .tmp/lzc-bridge/dl

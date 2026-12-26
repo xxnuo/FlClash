@@ -28,6 +28,7 @@ env:
   # Pinned by hash, so a new bundle from https://curl.se/docs/caextract.html is a reviewed bump.
   CA_BUNDLE: cacert-2026-09-25.pem
   CA_BUNDLE_SHA256: a41b5d356aea97a529fe27e0f7316d2f9d946d75927476cf9cf1b90637d00505
+  LZC_BRIDGE_REPO: xxnuo/lzc-bridge-releases
   LZC_BRIDGE_RELEASE_TAG: lzc-bridge-be6dc90
 
 jobs:
@@ -567,7 +568,8 @@ jobs:
       - name: Fetch lzc-bridge binary
         shell: bash
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.LZC_BRIDGE_TOKEN }}
+          LZC_BRIDGE_REPO: ${{ env.LZC_BRIDGE_REPO }}
           PLATFORM: ${{ matrix.platform }}
           ARCH: ${{ matrix.arch }}
           RELEASE_TAG: ${{ env.LZC_BRIDGE_RELEASE_TAG }}
